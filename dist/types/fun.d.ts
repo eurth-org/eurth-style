@@ -78,8 +78,9 @@ export function lineIcons(): void;
  * The pinned header (.eu-header): the stylesheet pins it one blue bar's height above the screen,
  * so the name's line stays in view. This measures the blue bar and the name's line and keeps
  * --eu-topbar-height and --eu-sticky-top on the root true to them, whatever wraps: the second
- * is where a tool's own pinned parts stop. Without script the stylesheet's own values stand,
- * which are right while neither line wraps. The shell installs this once for the whole page.
+ * is where a tool's own pinned parts stop. Until this has run the stylesheet's own values stand,
+ * which are right while neither line wraps; without script nothing is pinned (the stylesheet
+ * sees to that), because nothing could measure. The shell installs this once for the whole page.
  */
 export function pinnedHeader(): void;
 /**

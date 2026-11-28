@@ -33,7 +33,7 @@ Nothing is built on install (the built files are committed) and nothing is loade
 | `@eurth/style/eurth.css` | The stylesheet (`Page.astro` already includes it). |
 | `@eurth/style/tokens.json`, `tools.json` | The tokens; every tool with its launch date. |
 | `npx eurth-axe` | Accessibility checks on every built page, in both themes. |
-| `npx eurth-smoke` | The built site in real Chrome under its real headers: theme, nothing stored, offline. |
+| `npx eurth-smoke` | The built site in real Chrome under its real headers: theme, nothing stored, the pinned name line, offline. |
 
 A picture is drawn with `svgToPicture()`, named with `pictureFilename()` and saved with `download()`. The name comes from the picture itself, because a browser that can't make WebP (Safari) gives a PNG instead without saying so:
 

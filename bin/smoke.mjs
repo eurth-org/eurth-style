@@ -7,7 +7,9 @@
 //
 // It checks what unit tests can't: nothing is blocked by the Content-Security-Policy, the theme
 // follows the device and then the visitor's choice from page to page, nothing is stored, the
-// service worker installs and every page opens again without signal. Any failure fails the run.
+// service worker installs, the tool's name stays in view as the page scrolls (with the scroll line
+// under it and nothing of the tool's own behind it) and every page opens again without signal.
+// Any failure fails the run.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { chromium } from 'playwright-core';
@@ -62,6 +64,55 @@ try {
   page.on('console', (message) => message.type() === 'error' && noise.push(message.text()));
   page.on('pageerror', (error) => noise.push(String(error)));
 
+  // The pinned name's line (HANDBOOK, Shell). What the header does once the page is scrolled to
+  // its foot, measured in the page; null for a page too short to scroll that far.
+  const scrolled = () =>
+    page.evaluate(async () => {
+      const frames = (/** @type {number} */ n) => new Promise((done) => (function step() { n-- > 0 ? requestAnimationFrame(step) : done(undefined); })());
+      const root = document.documentElement;
+      const header = document.querySelector('.eu-header');
+      await frames(2);
+      if (!header || root.scrollHeight - innerHeight < 2 * header.getBoundingClientRect().height) return null;
+      scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+      await frames(3);
+      const name = document.querySelector('.eu-brand')?.getBoundingClientRect();
+      const bar = document.querySelector('.eu-topbar')?.getBoundingClientRect();
+      const lines = [...document.querySelectorAll('.eu-progress')];
+      const line = lines[0] && getComputedStyle(lines[0]).display !== 'none' ? lines[0].getBoundingClientRect() : undefined;
+      const result = {
+        pinned: !!name && !!bar && name.top >= 0 && name.bottom <= innerHeight / 2 && bar.bottom <= 1,
+        covers: header.getBoundingClientRect().bottom,
+        stickyTop: parseFloat(getComputedStyle(root).getPropertyValue('--eu-sticky-top')),
+        padding: parseFloat(getComputedStyle(root).scrollPaddingTop) || 0,
+        lines: lines.length,
+        line: line ? { top: line.top, bottom: line.bottom, width: line.width, across: root.clientWidth } : null,
+      };
+      scrollTo({ top: 0, behavior: 'instant' });
+      await frames(2);
+      return result;
+    });
+  // The tool's own pinned parts that would stop behind the name's line: anything that sticks to
+  // the top of the screen (not inside a scrolling box of its own) higher than the line reaches.
+  const behind = () =>
+    page.evaluate(() => {
+      const header = document.querySelector('.eu-header');
+      if (!header || getComputedStyle(header).position !== 'sticky') return [];
+      const covers = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--eu-sticky-top')) || 0;
+      const ofThePage = (/** @type {Element} */ el) => {
+        for (let up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+          const style = getComputedStyle(up);
+          if (/auto|scroll|hidden|overlay/.test(`${style.overflowX} ${style.overflowY}`)) return false;
+        }
+        return true;
+      };
+      return [...document.querySelectorAll('body *')]
+        .filter((el) => !header.contains(el) && getComputedStyle(el).position === 'sticky' && el.getClientRects().length > 0 && ofThePage(el))
+        .filter((el) => parseFloat(getComputedStyle(el).top) < covers - 0.5)
+        .map((el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim() ? `.${el.className.trim().split(/\s+/)[0]}` : ''} (top: ${getComputedStyle(el).top})`);
+    });
+  /** @type {Set<string>} */
+  const hidden = new Set();
+
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
   check((await theme()) === 'light', 'a first visit follows the device (light)');
@@ -83,6 +134,7 @@ try {
   for (const href of pages.filter((h) => h !== '/')) {
     await page.goto(new URL(href, base).href, { waitUntil: 'networkidle' });
     check((await theme()) === 'dark', `${href} opens dark, set before the first paint`);
+    for (const part of await behind()) hidden.add(`${href} ${part}`);
   }
   await page.goto(`${base}/`, { waitUntil: 'networkidle' });
   await lamp.click();
@@ -102,20 +154,25 @@ try {
   await page.keyboard.press('Escape');
   check(!(await page.locator('.eu-menu-list').isVisible()), 'Escape closes it');
 
-  // The name's line stays in view: scroll to the foot of the page, and the blue bar has left
-  // while the tool's name is still at the top. (A page too short to scroll that far isn't asked.)
-  const pinned = await page.evaluate(async () => {
-    const header = document.querySelector('.eu-header');
-    if (!header || document.documentElement.scrollHeight - innerHeight < 2 * header.getBoundingClientRect().height) return null;
-    scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-    const name = document.querySelector('.eu-brand')?.getBoundingClientRect();
-    const bar = document.querySelector('.eu-topbar')?.getBoundingClientRect();
-    const result = !!name && !!bar && name.top >= 0 && name.bottom <= innerHeight / 2 && bar.bottom <= 1;
-    scrollTo({ top: 0, behavior: 'instant' });
-    return result;
-  });
-  if (pinned !== null) check(pinned, "the name's line stays in view when the page scrolls");
+  // The name's line stays in view, on a wide screen and on a phone (where the blue bar wraps):
+  // scroll to the foot of the page, and the blue bar has left while the tool's name is still at
+  // the top, with the scroll line under it. (A page too short to scroll that far isn't asked.)
+  for (const [where, width, height] of /** @type {const} */ ([['', 1280, 900], [' on a phone', 390, 844]])) {
+    await page.setViewportSize({ width, height });
+    const foot = await scrolled();
+    for (const part of await behind()) hidden.add(`/${where} ${part}`);
+    if (!foot) continue;
+    check(foot.pinned, `the name's line stays in view when the page scrolls${where}`);
+    check(Math.abs(foot.covers - foot.stickyTop) <= 1, `--eu-sticky-top is the height it covers${where} (${foot.stickyTop}px for ${foot.covers}px)`);
+    check(foot.padding >= foot.covers - 0.5, `a jump or a field reached with Tab stops clear of it${where} (scroll-padding-top ${foot.padding}px for ${foot.covers}px)`);
+    // A tool that draws its own (scrollLine: false in defineSite(): Governmint) has none of the suite's.
+    if (foot.lines > 0) {
+      const line = foot.line;
+      check(foot.lines === 1 && !!line && line.top >= 0 && Math.abs(line.bottom - foot.covers) <= 1 && line.width >= line.across - 1, `the scroll line shows once, full at the foot of the page, along the lower edge of the name's line${where}`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  check(hidden.size === 0, `nothing of the tool's own sticks behind the name's line${hidden.size ? `: ${[...hidden].join(', ')}. Write top: var(--eu-sticky-top, 0px), plus your own space (HANDBOOK.md, Shell)` : ''}`);
 
   // Offline: every page opens from the copy on the device, and the note says so.
   await context.setOffline(true);
@@ -136,6 +193,17 @@ try {
   await still.goto(`${base}/`);
   check((await still.locator('body').evaluate((b) => getComputedStyle(b).backgroundColor)) === 'rgb(0, 43, 54)', 'without script, a dark device gets Night');
   check((await still.locator('h1').count()) === 1 && ((await still.locator('main').innerText()).length > 100), 'without script, the page is still real HTML');
+  // Nothing can measure the header without script, so nothing is pinned: on a phone the blue bar
+  // wraps, and a guessed height would leave part of it on the screen with jumps landing under it.
+  await still.setViewportSize({ width: 390, height: 844 });
+  const loose = await still.evaluate(() => {
+    const root = document.documentElement;
+    const header = document.querySelector('.eu-header');
+    if (!header || root.scrollHeight - innerHeight < 2 * header.getBoundingClientRect().height) return null;
+    scrollTo({ top: root.scrollHeight, behavior: 'instant' });
+    return { covers: header.getBoundingClientRect().bottom, padding: parseFloat(getComputedStyle(root).scrollPaddingTop) || 0 };
+  });
+  if (loose) check(loose.covers <= loose.padding + 0.5, `without script, the header covers no more of a scrolled page than a jump allows for (${Math.max(0, loose.covers)}px, scroll-padding-top ${loose.padding}px)`);
   await plain.close();
 } finally {
   await browser.close();

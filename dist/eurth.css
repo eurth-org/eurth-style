@@ -900,8 +900,11 @@ a.eu-card:hover {
 }
 
 /* Where the screen is very short (a phone on its side, a page zoomed to 400%) a pinned line
-   would take too much of it, and on paper it has no place: there the header scrolls away. */
-@media print, (max-height: 420px) {
+   would take too much of it, and on paper it has no place: there the header scrolls away. So
+   it does without script: on a narrow screen the blue bar wraps to two or three rows, only the
+   script can tell how tall that made it, and with the height above part of the blue bar would
+   stay pinned too, with jumps landing under it. */
+@media print, (max-height: 420px), (scripting: none) {
   :root {
     --eu-sticky-top: 0px;
   }
@@ -1174,6 +1177,16 @@ a.eu-card:hover {
   pointer-events: none;
   transform: scaleX(var(--eu-progress, 0));
   transform-origin: 0 50%;
+}
+
+/* On a very short screen the header scrolls away, and the line would go with it: there it runs
+   along the top of the screen, as it did before the name's line was pinned. */
+@media (max-height: 420px) {
+  .eu-progress {
+    position: fixed;
+    top: 0;
+    bottom: auto;
+  }
 }
 
 .eu-main {
