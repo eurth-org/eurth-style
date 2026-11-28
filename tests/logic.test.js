@@ -311,9 +311,18 @@ describe("the pinned name's line", () => {
     expect(rule('.eu-header')).toMatch(/position: sticky;\s*top: calc\(-1 \* var\(--eu-topbar-height\)\)/);
   });
 
-  it('lets go on a very short screen and on paper, and says so in --eu-sticky-top', () => {
-    const short = css.slice(css.indexOf('@media print, (max-height: 420px)'));
-    expect(short).toMatch(/--eu-sticky-top: 0px;[\s\S]*?\.eu-header \{\s*position: relative;/);
+  it('lets go on a very short screen, on paper and without script, and says so in --eu-sticky-top', () => {
+    // Without script nothing measures the blue bar, which wraps on a phone: a guess would pin part of it.
+    const at = css.indexOf('@media print, (max-height: 420px), (scripting: none)');
+    expect(at).toBeGreaterThan(-1);
+    expect(css.slice(at)).toMatch(/--eu-sticky-top: 0px;[\s\S]*?\.eu-header \{\s*position: relative;/);
+  });
+
+  it('keeps the scroll line on a very short screen, along the top, where the header has scrolled away', () => {
+    const short = css.slice(css.indexOf('@media (max-height: 420px) {\n  .eu-progress'));
+    expect(short).toMatch(/^@media \(max-height: 420px\) \{\s*\.eu-progress \{\s*position: fixed;\s*top: 0;\s*bottom: auto;/);
+    // After the line's own rule, or it would not win.
+    expect(css.indexOf('@media (max-height: 420px) {\n  .eu-progress')).toBeGreaterThan(css.search(/\n\.eu-progress \{/));
   });
 
   it('keeps jumps and the contents list clear of it', () => {

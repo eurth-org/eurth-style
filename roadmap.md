@@ -8,6 +8,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 - **Pitches in `tools.json`:** the one-liners for doors 5 to 15 come from the mock-up boards and may be reworded by each tool's own brief before its door opens.
 - **Safari and Firefox:** the pinned name line (1.12.0) was checked in Chrome only, at desktop and phone widths, in both themes.
+- **Bank, Passport and Seats under the pinned name line:** each pins something of its own that still stops at the top of the screen, behind the line. Bank: the result (`top: var(--space-3)`) and, on a narrow screen, the stage (`top: 0`), in `src/ui/Designer.svelte`. Passport: the tab bar (`top: 0`) and the result under it, in `src/ui/Designer.svelte`. Seats: the chamber reads its own `--seats-masthead` (`src/ui/Calculator.svelte`), set by its stopgap `src/components/StickyBrand.astro`, which goes, with its five uses in `src/pages/`. All three say `top: var(--eu-sticky-top, 0px)` plus their own space instead; `eurth-smoke` names the part and stays red until they do.
 - **The launch workflow, run for real:** `tool-ci.yml` and `tool-nightly.yml` run from the tools' own repositories (the nightly update has been bringing new 1.x releases to Governmint and Flagwright since 17 November); `tool-launch.yml` has not had its first run yet.
 - **After 24 December:** check that style.eurth.org/schemas/eurth-profile-1.json has appeared on the nightly run.
 - **What older versions left in the browser:** Flagwright and Governmint used to keep the theme and saved designs in localStorage. Those entries stay on returning visitors' devices, unread; removing them means touching localStorage once more, which is Stijn's call.
@@ -17,6 +18,15 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
 
+## 29 November 2026: 1.12.1
+
+What a second look at 1.12.0 found, in Chrome at 1280, 390 and 320px wide and on an 844 by 390 screen, with and without script.
+
+- **Without script nothing is pinned.** On a phone the blue bar wraps to two or three rows; only the script can tell how tall that made it, and with the stylesheet's guess of one row, 52 to 104px of blue stayed on the screen above the name and jumps landed under it. Without script the header now scrolls away, as on a short screen and on paper, and `--eu-sticky-top` is 0.
+- **The scroll line is back on a short screen.** Under 420px of height the header isn't pinned, and the line, inside it since 1.12.0, scrolled away with it. There it runs along the top of the screen, as it did before.
+- **More checks in a real browser:** `eurth-smoke` now scrolls to the foot of the start page at a phone's width too, and fails if `--eu-sticky-top` or the page's `scroll-padding-top` falls short of the height the line covers, or if the scroll line isn't shown exactly once, under the name. On every page it looks for parts of the tool's own that stick to the top of the screen higher than the line reaches, and names them. Without script it checks that nothing stays pinned.
+- **This turns three tools red on their next push to `main`:** Bank, Passport and Seats (see Next), each with a part that stops behind the line. On purpose: the message names the part and the fix. A scheduled launch and the nightly update don't run the smoke test, so no door is held up.
+
 ## 28 November 2026: 1.12.0
 
 - **The name's line stays in view** (feedback log, 37): on every page of every tool the blue bar scrolls away and the line with the yurt, the tool's name and "by Eurth" stops at the top of the screen. Wherever a visitor is on a page, Eurth's name is on it. Nothing for a tool to switch on.
@@ -24,7 +34,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **`--eu-sticky-top`:** the height the pinned line covers, kept true by the shell (`pinnedHeader` in `fun.js`) when a line wraps. A tool's own pinned parts say `top: var(--eu-sticky-top, 0px)`; the page's `scroll-padding-top` and the contents list of written pages (`eu-toc`) already use it, so a heading you jump to and a field you tab to stop clear of the line.
 - **Short screens and paper:** under 420px of height (a phone on its side, 400% zoom) and in print the header scrolls away as before.
 - **A check in a real browser:** `eurth-smoke` scrolls to the foot of the start page and fails if the tool's name is no longer at the top of the screen.
-- No tool but Governmint and Flagwright pinned anything of its own (checked in all fifteen other repositories), so nothing else can end up behind the line. Those two had their bars moved under it first, in their own repositories.
+- **Tools that pin parts of their own:** Governmint and Flagwright had their bars moved under the line first, in their own repositories (eurth-government#15, eurth-flag#5). Bank, Passport and Seats pin something too and have still to follow (see Next); none of the three has opened its door. (As released, this line said no other tool pinned anything: that came from copies of the repositories six days old, and was wrong.)
 
 ## 22 November 2026: 1.11.0
 
