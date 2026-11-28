@@ -69,11 +69,11 @@ const sections = [...html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)].map(([
 
   .contents {
     position: sticky;
-    top: var(--space-4);
+    top: calc(var(--eu-sticky-top, 0px) + var(--space-4));
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    max-height: calc(100dvh - 2 * var(--space-4));
+    max-height: calc(100dvh - var(--eu-sticky-top, 0px) - 2 * var(--space-4));
     overflow-y: auto;
   }
 
@@ -87,10 +87,6 @@ const sections = [...html.matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)].map(([
     display: flex;
     align-items: center;
     min-height: var(--size-target);
-  }
-
-  .handbook :global(h2) {
-    scroll-margin-top: var(--space-4);
   }
 
   .handbook :global(pre) {

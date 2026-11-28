@@ -4,6 +4,10 @@
 // linking to the tool's start. A tool's own actions (Random, Simple/Advanced) belong in the
 // tool's toolbar, not here. Join Eurth is in the footer.
 //
+// The name's line stays at the top of the screen as the page scrolls (the blue bar scrolls
+// away), so the yurt and "by Eurth" are always in view; the scroll line runs along its lower
+// edge. A tool's own pinned parts stick under it: top: var(--eu-sticky-top, 0px).
+//
 // A tool with a mark of its own (Governmint's coin, Flagwright's flag) shows it in place of
 // the yurt, through the "mark" slot; the seasonal yurts then leave it alone. The "bar" slot
 // adds a pill to the blue bar after the tool's pages (Governmint's About): give it the class
@@ -115,5 +119,7 @@ const everyIcon = pages.every((page) => page.icon);
         )
       }
     </div>
+    <!-- How far down the page you are: a thin line along the lower edge of the name's line. -->
+    {site.scrollLine !== false && <div class="eu-progress" aria-hidden="true" />}
   </div>
 </header>

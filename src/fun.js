@@ -276,7 +276,38 @@ export function lineIcons() {
 }
 
 /**
- * The scroll line (.eu-progress, placed by components/Page.astro): how far down the page the
+ * The pinned header (.eu-header): the stylesheet pins it one blue bar's height above the screen,
+ * so the name's line stays in view. This measures the blue bar and the name's line and keeps
+ * --eu-topbar-height and --eu-sticky-top on the root true to them, whatever wraps: the second
+ * is where a tool's own pinned parts stop. Without script the stylesheet's own values stand,
+ * which are right while neither line wraps. The shell installs this once for the whole page.
+ */
+export function pinnedHeader() {
+  const header = document.querySelector('.eu-header');
+  const bar = header?.querySelector('.eu-topbar');
+  if (!(header instanceof HTMLElement) || !(bar instanceof HTMLElement) || typeof ResizeObserver === 'undefined') return;
+  const root = document.documentElement;
+  let was = '';
+  const measure = () => {
+    const pinned = getComputedStyle(header).position === 'sticky';
+    const top = bar.getBoundingClientRect().height;
+    const line = pinned ? header.getBoundingClientRect().height - top : 0;
+    const now = `${top.toFixed(2)} ${line.toFixed(2)}`;
+    if (now === was) return;
+    was = now;
+    root.style.setProperty('--eu-topbar-height', `${top.toFixed(2)}px`);
+    root.style.setProperty('--eu-sticky-top', `${line.toFixed(2)}px`);
+  };
+  const watcher = new ResizeObserver(measure);
+  watcher.observe(header);
+  watcher.observe(bar);
+  // A screen that turns short stops pinning without the header changing size.
+  addEventListener('resize', measure);
+  measure();
+}
+
+/**
+ * The scroll line (.eu-progress, placed by components/Header.astro): how far down the page the
  * reader is, from 0 to 1, kept in --eu-progress for the stylesheet to draw. The shell installs
  * this once for the whole page.
  */

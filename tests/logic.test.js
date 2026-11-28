@@ -302,3 +302,30 @@ describe('the seasonal yurt', () => {
     for (const art of Object.values(ART)) expect(art).toMatch(yurt);
   });
 });
+
+describe("the pinned name's line", () => {
+  const css = readFileSync(new URL('../dist/eurth.css', import.meta.url), 'utf8');
+  const rule = (/** @type {string} */ selector) => css.match(new RegExp(`(?:^|\\n)${selector.replace('.', '\\.')} \\{[^}]*\\}`))?.[0] ?? '';
+
+  it('pins the header one blue bar above the screen, so the name stays in view', () => {
+    expect(rule('.eu-header')).toMatch(/position: sticky;\s*top: calc\(-1 \* var\(--eu-topbar-height\)\)/);
+  });
+
+  it('lets go on a very short screen and on paper, and says so in --eu-sticky-top', () => {
+    const short = css.slice(css.indexOf('@media print, (max-height: 420px)'));
+    expect(short).toMatch(/--eu-sticky-top: 0px;[\s\S]*?\.eu-header \{\s*position: relative;/);
+  });
+
+  it('keeps jumps and the contents list clear of it', () => {
+    expect(css).toMatch(/scroll-padding-top: calc\(var\(--eu-sticky-top, 0px\) \+ var\(--space-4\)\)/);
+    expect(rule('.eu-toc')).toContain('var(--eu-sticky-top, 0px)');
+  });
+
+  it('draws the scroll line inside the header, under the name, and nowhere else', () => {
+    const header = readFileSync(new URL('../src/components/Header.astro', import.meta.url), 'utf8');
+    const page = readFileSync(new URL('../src/components/Page.astro', import.meta.url), 'utf8');
+    expect(header.indexOf('class="eu-progress"')).toBeGreaterThan(header.indexOf('class="eu-masthead"'));
+    expect(page).not.toContain('eu-progress');
+    expect(rule('.eu-progress')).toMatch(/position: absolute;[\s\S]*bottom: -1px;/);
+  });
+});

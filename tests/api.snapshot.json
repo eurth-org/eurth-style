@@ -1620,6 +1620,8 @@
     "--charcoal",
     "--danger",
     "--danger-text",
+    "--eu-sticky-top",
+    "--eu-topbar-height",
     "--eurth-blue",
     "--eurth-blue-deep",
     "--festive-red",

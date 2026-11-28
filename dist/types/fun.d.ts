@@ -75,7 +75,15 @@ export function externalLinks(): void;
  */
 export function lineIcons(): void;
 /**
- * The scroll line (.eu-progress, placed by components/Page.astro): how far down the page the
+ * The pinned header (.eu-header): the stylesheet pins it one blue bar's height above the screen,
+ * so the name's line stays in view. This measures the blue bar and the name's line and keeps
+ * --eu-topbar-height and --eu-sticky-top on the root true to them, whatever wraps: the second
+ * is where a tool's own pinned parts stop. Without script the stylesheet's own values stand,
+ * which are right while neither line wraps. The shell installs this once for the whole page.
+ */
+export function pinnedHeader(): void;
+/**
+ * The scroll line (.eu-progress, placed by components/Header.astro): how far down the page the
  * reader is, from 0 to 1, kept in --eu-progress for the stylesheet to draw. The shell installs
  * this once for the whole page.
  */

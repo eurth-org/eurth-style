@@ -11,7 +11,8 @@ html {
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: var(--space-4);
+  /* A heading you jump to, or a field you tab to, stops clear of the pinned name's line. */
+  scroll-padding-top: calc(var(--eu-sticky-top, 0px) + var(--space-4));
 }
 
 body {

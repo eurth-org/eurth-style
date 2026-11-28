@@ -7,8 +7,8 @@ Three parts: what comes next, what each release added (newest first), and what's
 ## Next
 
 - **Pitches in `tools.json`:** the one-liners for doors 5 to 15 come from the mock-up boards and may be reworded by each tool's own brief before its door opens.
-- **Flagwright and Governmint on the shared shell:** each is moved in an open pull request (eurth-flag#1, eurth-government#12) with its own design kept exactly as live and only the header and footer from the suite, waiting for Stijn's review before it goes live.
-- **The nightly and launch workflows, run for real:** `tool-ci.yml` runs from the tools' own repositories; `tool-nightly.yml` and `tool-launch.yml` have not had their first run yet.
+- **Safari and Firefox:** the pinned name line (1.12.0) was checked in Chrome only, at desktop and phone widths, in both themes.
+- **The launch workflow, run for real:** `tool-ci.yml` and `tool-nightly.yml` run from the tools' own repositories (the nightly update has been bringing new 1.x releases to Governmint and Flagwright since 17 November); `tool-launch.yml` has not had its first run yet.
 - **After 24 December:** check that style.eurth.org/schemas/eurth-profile-1.json has appeared on the nightly run.
 - **What older versions left in the browser:** Flagwright and Governmint used to keep the theme and saved designs in localStorage. Those entries stay on returning visitors' devices, unread; removing them means touching localStorage once more, which is Stijn's call.
 - **Flagwright and Passport onto `pictureFilename()`:** Flagwright's WebP button still saves a PNG called `.webp` in Safari (`savePicture` in its maker); Passport carries its own copy of the fix (`src/passport/files.ts`), to be replaced by the shared helper. Any other tool with a WebP button does the same.
@@ -16,6 +16,15 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.8.0 parts:** each tool still has to draw its own mark around the yurt, and lay its result out as "Save & share" and "Export". The starter shows both. Since 1.11.0 a tool's tests say so, and each tool's repository has an issue listing what is left.
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
+
+## 28 November 2026: 1.12.0
+
+- **The name's line stays in view** (feedback log, 37): on every page of every tool the blue bar scrolls away and the line with the yurt, the tool's name and "by Eurth" stops at the top of the screen. Wherever a visitor is on a page, Eurth's name is on it. Nothing for a tool to switch on.
+- **The scroll line runs under it:** the thin eurth-blue line moved from the very top of the screen to the lower edge of the pinned line.
+- **`--eu-sticky-top`:** the height the pinned line covers, kept true by the shell (`pinnedHeader` in `fun.js`) when a line wraps. A tool's own pinned parts say `top: var(--eu-sticky-top, 0px)`; the page's `scroll-padding-top` and the contents list of written pages (`eu-toc`) already use it, so a heading you jump to and a field you tab to stop clear of the line.
+- **Short screens and paper:** under 420px of height (a phone on its side, 400% zoom) and in print the header scrolls away as before.
+- **A check in a real browser:** `eurth-smoke` scrolls to the foot of the start page and fails if the tool's name is no longer at the top of the screen.
+- No tool but Governmint and Flagwright pinned anything of its own (checked in all fifteen other repositories), so nothing else can end up behind the line. Those two had their bars moved under it first, in their own repositories.
 
 ## 22 November 2026: 1.11.0
 

@@ -102,6 +102,21 @@ try {
   await page.keyboard.press('Escape');
   check(!(await page.locator('.eu-menu-list').isVisible()), 'Escape closes it');
 
+  // The name's line stays in view: scroll to the foot of the page, and the blue bar has left
+  // while the tool's name is still at the top. (A page too short to scroll that far isn't asked.)
+  const pinned = await page.evaluate(async () => {
+    const header = document.querySelector('.eu-header');
+    if (!header || document.documentElement.scrollHeight - innerHeight < 2 * header.getBoundingClientRect().height) return null;
+    scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const name = document.querySelector('.eu-brand')?.getBoundingClientRect();
+    const bar = document.querySelector('.eu-topbar')?.getBoundingClientRect();
+    const result = !!name && !!bar && name.top >= 0 && name.bottom <= innerHeight / 2 && bar.bottom <= 1;
+    scrollTo({ top: 0, behavior: 'instant' });
+    return result;
+  });
+  if (pinned !== null) check(pinned, "the name's line stays in view when the page scrolls");
+
   // Offline: every page opens from the copy on the device, and the note says so.
   await context.setOffline(true);
   for (const href of pages) {

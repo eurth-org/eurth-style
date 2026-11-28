@@ -38,5 +38,6 @@ Every numbered point from the reviews, and the release that did it. The releases
 | 34 | The footer should open with "With thanks", as the original Governmint did, not with a row of links to the tools | 1.9.0 |
 | 35 | "You've effectively ruined the Governmint header": the logo on one line and the buttons on the next is wasted space; they belong on the same line | 1.10.0 (`Page`'s `actions` slot, `--eu-gutter`); the rest is in Governmint |
 | 36 | "How do we make sure all the other tools automatically apply the same updates?" Answer agreed: checks that fail until a tool has done its part, and an issue in each tool's repository | 1.11.0 (`adoptionSuite`, skipped on launch and nightly); issues opened on 22 November 2026 |
+| 37 | "On all websites, this part of the header needs to become sticky, with the progress bar underneath. Remember: we're promoting Eurth here." (the line with the yurt, the tool's name and "by Eurth") | 1.12.0 (the header pins its name line, the scroll line moves under it, `--eu-sticky-top` for a tool's own pinned parts); Governmint's and Flagwright's bars moved under it in their own repositories |
 | 4 | style.eurth.org deployed through CI, showing only tools that have launched | 1.0.0 |
 | 5 | Node 26 for building and in every CI workflow | 1.0.0 |
