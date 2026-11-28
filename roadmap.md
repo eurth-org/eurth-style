@@ -17,6 +17,12 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
 
+## 28 November 2026: the docs site, no release
+
+Nothing a tool builds with has changed (the handbook's example gained its `js` tag), so the version stays 1.11.0.
+
+- **Highlighted code reaches 7:1 on style.eurth.org:** the handbook's code examples took their colours from the highlighter's ready-made dark theme, in both themes, and its JavaScript colours reached about 5.5:1, so `eurth-axe` failed on any example tagged `js`. The docs site now colours code with the suite's own text tokens (`--ink`, `--ink-muted`, `--accent-text`, `--success-text`, `--caution-text`) on `--surface-raised`, so it follows the theme and is held to 7:1 by the contrast test. The `pictureFilename()` example in the handbook is tagged `js` again, which keeps the check in CI. No tool renders highlighted code yet; one that does needs the same two steps (`markdown.shikiConfig.theme: 'css-variables'` and the colours in `site/src/pages/handbook.astro`), and that is the moment to move them into `eurth(site)` and `eurth.css`.
+
 ## 22 November 2026: 1.11.0
 
 - **Checks for what only a tool can do** (feedback log, 36): `standardSuites` now includes `adoptionSuite`. A tool's tests fail until it shows a mark of its own on every page, groups its settings into sections, uses `RandomButton`, has a card headed "Save & share" with the share row, and opens each written page with `PageHead` and at least one picture. The messages say what is missing and where to look. The hub and the docs aren't tools and aren't asked; Governmint and Flagwright, which keep their own design, are held to their mark alone.
