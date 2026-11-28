@@ -192,12 +192,14 @@ export function article(site: Site, { headline, path, description, updated }: {
  * @property {string} title        The start page's title: "<Name>: free online <thing> maker for worldbuilders".
  * @property {string} description  The start page's description, and the default for pages without their own.
  * @property {string} tagline      A few words: "Flags made to fly".
- * @property {{ href: string, label: string }[]} pages  The tool's own pages for the header, start page first.
+ * @property {{ href: string, label: string, icon?: import('@fortawesome/free-solid-svg-icons').IconDefinition | import('./line-md.js').LineIcon }[]} pages
+ *   The tool's own pages for the header, start page first. The usual ones (/, /guide/, /glossary/, /templates/, /examples/) have an icon already; give any other page one.
  * @property {string} repo         "https://github.com/eurth-org/eurth-flag".
  * @property {string} ogAlt        What the sharing image shows, in a sentence.
  * @property {string} [category]   schema.org applicationCategory (default "DesignApplication").
  * @property {boolean} [sound]     The tool makes a sound somewhere: the footer then offers the sound switch.
  * @property {string} [llms]       Extra lines for llms.txt, as Markdown.
+ * @property {boolean} [scrollLine] false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
  */
 /** From this moment pages may link to GitHub; before it, none does. */
 export const GITHUB_FROM: "2026-12-25T00:00:00+01:00";
@@ -208,7 +210,7 @@ export namespace EURTH {
     let map: "https://map.eurth.org";
     let news: "https://news.eurth.org";
     let status: "https://status.eurth.org";
-    let orioni: "https://iiwiki.com/w/Orioni";
+    let orioni: "https://eurth.org/u/orioni";
 }
 export type Tool = {
     /**
@@ -257,11 +259,12 @@ export type Site = {
      */
     tagline: string;
     /**
-     * The tool's own pages for the header, start page first.
+     *   The tool's own pages for the header, start page first. The usual ones (/, /guide/, /glossary/, /templates/, /examples/) have an icon already; give any other page one.
      */
     pages: {
         href: string;
         label: string;
+        icon?: import("@fortawesome/free-solid-svg-icons").IconDefinition | import("./line-md.js").LineIcon;
     }[];
     /**
      * "https://github.com/eurth-org/eurth-flag".
@@ -283,5 +286,9 @@ export type Site = {
      * Extra lines for llms.txt, as Markdown.
      */
     llms?: string | undefined;
+    /**
+     * false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
+     */
+    scrollLine?: boolean | undefined;
 };
 export { ref, wikipedia } from "./ref.js";

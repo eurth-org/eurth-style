@@ -7,18 +7,114 @@ Three parts: what comes next, what each release added (newest first), and what's
 ## Next
 
 - **Pitches in `tools.json`:** the one-liners for doors 5 to 15 come from the mock-up boards and may be reworded by each tool's own brief before its door opens.
-- **Flagwright and Governmint on the shared shell:** both still carry their own header, footer and theme switch (and remember the theme in the browser). Moving them over needs Stijn's go-ahead.
+- **Flagwright and Governmint on the shared shell:** each is moved in an open pull request (eurth-flag#1, eurth-government#12) with its own design kept exactly as live and only the header and footer from the suite, waiting for Stijn's review before it goes live.
 - **The nightly and launch workflows, run for real:** `tool-ci.yml` runs from the tools' own repositories; `tool-nightly.yml` and `tool-launch.yml` have not had their first run yet.
 - **After 24 December:** check that style.eurth.org/schemas/eurth-profile-1.json has appeared on the nightly run.
 - **What older versions left in the browser:** Flagwright and Governmint used to keep the theme and saved designs in localStorage. Those entries stay on returning visitors' devices, unread; removing them means touching localStorage once more, which is Stijn's call.
 - **Flagwright and Passport onto `pictureFilename()`:** Flagwright's WebP button still saves a PNG called `.webp` in Safari (`savePicture` in its maker); Passport carries its own copy of the fix (`src/passport/files.ts`), to be replaced by the shared helper. Any other tool with a WebP button does the same.
 - **After 25 December:** check that every site's footer has gained its GitHub link on the nightly run.
+- **Every tool onto the 1.8.0 parts:** each tool still has to draw its own mark around the yurt, and lay its result out as "Save & share" and "Export". The starter shows both. Since 1.11.0 a tool's tests say so, and each tool's repository has an issue listing what is left.
+- **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
+- **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
 
-## 16 November 2026: the docs site, no release
+## 28 November 2026: the docs site, no release
 
-Nothing a tool builds with has changed (the handbook's example gained its `js` tag), so the version stays 1.3.0.
+Nothing a tool builds with has changed (the handbook's example gained its `js` tag), so the version stays 1.11.0.
 
 - **Highlighted code reaches 7:1 on style.eurth.org:** the handbook's code examples took their colours from the highlighter's ready-made dark theme, in both themes, and its JavaScript colours reached about 5.5:1, so `eurth-axe` failed on any example tagged `js`. The docs site now colours code with the suite's own text tokens (`--ink`, `--ink-muted`, `--accent-text`, `--success-text`, `--caution-text`) on `--surface-raised`, so it follows the theme and is held to 7:1 by the contrast test. The `pictureFilename()` example in the handbook is tagged `js` again, which keeps the check in CI. No tool renders highlighted code yet; one that does needs the same two steps (`markdown.shikiConfig.theme: 'css-variables'` and the colours in `site/src/pages/handbook.astro`), and that is the moment to move them into `eurth(site)` and `eurth.css`.
+
+## 22 November 2026: 1.11.0
+
+- **Checks for what only a tool can do** (feedback log, 36): `standardSuites` now includes `adoptionSuite`. A tool's tests fail until it shows a mark of its own on every page, groups its settings into sections, uses `RandomButton`, has a card headed "Save & share" with the share row, and opens each written page with `PageHead` and at least one picture. The messages say what is missing and where to look. The hub and the docs aren't tools and aren't asked; Governmint and Flagwright, which keep their own design, are held to their mark alone.
+- **Doors and nightly updates are not held up:** `tool-launch.yml` and `tool-nightly.yml` set `EURTH_SKIP_ADOPTION`, so these checks redden pushes and pull requests only. A tool that is behind still launches on its day and still takes the package's updates.
+- This is the one kind of 1.x release that can turn a tool's CI red without the tool changing: on purpose, and on Stijn's word.
+
+## 16 November 2026: 1.10.0
+
+- **A tool's buttons on the name's line** (feedback log, 35): `Page` takes an `actions` slot, at the right end of the line that carries the mark and the name, for Governmint, whose toolbar has always shared that line. One line where there were two.
+- **`--eu-gutter`:** a tool that keeps its own design with a narrower gutter sets it on `:root`, and the edges of the header and footer line up with the tool's.
+
+## 16 November 2026: 1.9.0
+
+- **"With thanks"** (feedback log, 34): the footer opens with that heading and a list of short lines, each with its icon, as Governmint first had it, in place of the row of links to the other tools. The other tools are named in the list's last line. A tool adds lines of its own with `ThanksItem.astro` in `Page`'s `thanks` slot; the `inspirations` slot still works and becomes one line.
+
+## 16 November 2026: 1.8.0
+
+Stijn's next round (feedback log, 31 to 33).
+
+- **"Save & share" and "Export", as in Governmint:** `ExportPanel.svelte` is new: a row of formats (Markdown first), a line saying what the chosen one is for, the text itself, Copy text and Download. `ShareButtons` puts Share second and takes the profile's Load and Save as children, so one row makes the "Save & share" card. The handbook asks for the two cards wherever a result has words, with a picture's own downloads beside the picture. This replaces the "Copy and share" and "Save as a file" pair of 1.6.0.
+- **More, always:** the share window's More button is there in every browser. Where there is no share sheet it copies the words with the link. The handbook names the suite's share window as the one every tool uses.
+- **Every tool has a mark of its own, with the yurt in it:** the handbook now asks for one of each tool, after Governmint's coin and Flagwright's flag: in front of the name in the header (the `mark` slot of 1.7.0), as favicon and home-screen icon, and on the sharing image (`sharingImage({ mark })`). `assets/eurth-yurt.svg` is the yurt alone, to place in a mark. The starter has one: a motto plate carrying the yurt.
+
+## 16 November 2026: 1.7.0
+
+- **A tool's own mark in the header** (feedback log, 30): `Page` takes a `mark` slot, shown in front of the name in place of the yurt, for a tool that had a mark of its own before the suite. Governmint puts its gold coin there, as its own component, so the coin still flips when the name is pointed at.
+- **One more pill in the blue bar:** `Page` takes a `bar` slot, after the tool's pages, for Governmint's About.
+
+## 16 November 2026: 1.6.3
+
+Found while restoring Flagwright's own design.
+
+- **`RandomButton` takes `tip`:** the tooltip for as long as there is nothing to lose ("A random flag that tries to look good"); once there is, it says what will be replaced, as before.
+- **The handbook names Flagwright** beside Governmint as a tool that keeps its own design.
+
+## 16 November 2026: 1.6.2
+
+Found while restoring Governmint's own design.
+
+- **`eurth-axe` knows the brand's pair in wide colour:** eurth-blue written in Display P3 reads as `#2798d4`, one step from `#2698d4`; the pair is now recognised give or take a step.
+- **Targets under the AA setting** are judged by axe-core's own WCAG 2.2 rule (24px, or room around a smaller one) and no longer by the flat measure made for the suite's 44px, which flagged a slider's thin track.
+
+## 16 November 2026: 1.6.1
+
+- **The foot's icons, as Governmint had them** (feedback log, 28): a globe for Map, a newspaper for News, a heart with a pulse through it for Status, speech bubbles for Forums. They are Font Awesome icons that draw their own outline and fill in when pointed at (`draw` on `Fa` and `Icon` now does that anywhere).
+
+## 16 November 2026: 1.6.0
+
+Stijn's third round (feedback log, 23 to 27).
+
+- **The bars' pills, turned round:** a pill in the blue bars is eurth-blue with a white outline and a white label; the page you're on is the white pill with the eurth-blue label (it was filled with night). The Tools menu, the Deluminator and the foot's links follow.
+- **What is chosen is eurth-blue, everywhere:** `--selected` is eurth-blue and `--on-selected` white in both themes, for chosen options, pressed switches, step numbers and sliders, as on eurth.org and in Governmint. A label that size on eurth-blue is 3.2:1, short of WCAG AA; it is the brand's pair and kept on Stijn's word. `eurth-axe` lets that one pair through its contrast rules, and Lighthouse's own contrast audit is left out (it can't tell the pair from a mistake).
+- **Markdown's own mark:** Copy Markdown wears `faMarkdown`, and so does the starter's Markdown download.
+- **Copying and saving, apart:** the handbook asks for two groups under their own headings, "Copy and share" and "Save as a file", and the starter's result side is built that way.
+- **A live tool keeps its own design:** the handbook now says so, after the Governmint branch was restyled to the suite's rules and should not have been. For such a tool: `scrollLine: false` in `defineSite()` leaves out the suite's scroll line, and `"eurth": { "axe": { "level": "aa", "targets": 24 } }` in its `package.json` holds it to WCAG AA and 24px targets. Both on Stijn's word only.
+- **`RandomButton` as a dice:** `iconOnly` and `class`, for a Random that sits beside a field.
+
+## 16 November 2026: 1.5.0
+
+Stijn's second round on the shell, four points (feedback log, 19 to 22).
+
+- **Spaces beside links are kept:** since Astro 7 a line break next to a link in a page's source lost its space ("made byOrioni forEurth"). The integration now sets `compressHTML: true`, which keeps every space that shows, so each tool is right again the next time it is built, with no change of its own. The Pages suite gains a check: a word that runs straight into a link fails the build.
+- **The scroll line:** a thin eurth-blue line along the top of the screen grows as the reader scrolls, on every page, as Governmint's does. `scrollLine()` in the shell reads the scroll position and the stylesheet draws it; without script it isn't shown.
+- **Sections of a tool:** `eu-card-title` (a heading with an icon), `eu-step` (the number of a step) and `eu-count`, lifted from Flagwright and Governmint, and a handbook rule: settings that belong together share a card under a heading with an icon, numbered where the order matters. The starter's maker is built that way.
+- **One footer bar for every tool:** the icons in the blue bar at the foot (Forums, Map, News, Status, Join Eurth) are set once, in the shell, since 1.4.0. They differed between sites because the sites were on different versions; they are the same everywhere once each site has taken 1.4.0 or later (the hub on its nightly run, Flagwright and Governmint when their pull requests are merged).
+
+## 16 November 2026: 1.4.1
+
+Found while bringing Flagwright and Governmint onto 1.4.0.
+
+- **`RandomButton` can be pressed from elsewhere:** bind the component and call `press()` for a keyboard shortcut or a second control; it asks the first time, as a click does. One yes now answers for every Random on the page.
+- **Random is red only while there is something to lose:** with `guard` false it is a plain button; with `guard` true it stays red when pointed at and keeps its tooltip, also after the one yes.
+- **A disabled risky button stays quiet:** `eu-btn--risky` no longer turns red when it can't be pressed.
+- **Tooltips are no longer covered** by something placed after their button: the button comes forward while pointed at.
+- **A picture on its own in `eu-figures`** keeps the size of the paired ones; on a phone they stack.
+
+## 16 November 2026: 1.4.0
+
+Stijn's review of the shell, nine points (feedback log, 10 to 18). A new look for every site on the shell, with nothing a tool relies on removed.
+
+- **The header is a blue bar with white pills, as on eurth.org:** the tool's pages, the Tools menu and the Deluminator sit in an eurth-blue bar; the yurt, the name, "by Eurth" and the tagline sit under it on the page's own ground. The page you're on is the pill filled with night. The usual pages get an icon by themselves, a page of a tool's own takes one (`pages[].icon`), and on a phone the other pages show their icons only.
+- **Join Eurth has left the header:** it is in a blue bar at the foot of the page, with Forums, Map, News and Status.
+- **"Orioni" in the footer goes to the forum:** the profile at eurth.org/u/orioni, no longer the wiki.
+- **The footer lines up with the page:** its text sits in the same centred column as the content, on any width of screen. `eu-column` and `eu-bar` are that column, for anything else that should line up.
+- **White on eurth-blue:** primary buttons, the Join Eurth pill and the pill on sharing images now carry white labels, as the forum does. White with eurth-blue is 3.2:1, so the pair is the suite's one exception to AAA: it is held to AA for large text and only ever set at 19px bold (`BRAND_TEXT` in the contrast pairs; `eurth-axe` lets it through the AAA rule at that size and nowhere else).
+- **line-md, everywhere it fits:** every line-md icon is in `@eurth/style/line`, drawn by `Line.astro` and `Line.svelte`. They draw themselves when the page opens, when they scroll into view and when their button is pointed at; with reduced motion each shows its finished drawing. The shell now uses them in the blue bars, the share row (a tick draws itself once something is copied), the footer's hearts, the sound and motion switches, Install app, the offline note and the dialogs.
+- **Random that warns once:** `RandomButton.svelte`. Pointing at it turns it red and says what will be replaced; the first click asks; after one yes it never asks again. `eu-btn--risky` and `eu-btn--danger` are there for any other action that throws work away.
+- **Markdown:** `ShareButtons` takes `markdown` and shows Copy Markdown; `markdownTable()` writes a table. The handbook now asks for Markdown wherever a result has words, in the share row and among the downloads.
+- **Written pages with pictures:** `PageHead.astro`, `Figure.astro`, `Note.astro` and `Toc.astro`, and classes for a contents column, figures side by side with "Does" and "Doesn't", glossary cards, a gallery of tiles and a closing panel. The starter's guide, glossary and templates are rebuilt from them, with pictures the tool draws itself, and the handbook says a page of bare text is not done.
+- **The starter** has all of it: Random, Copy Markdown and a Markdown download, line-md icons, and the three illustrated pages.
+
+Not changed: the theme tokens, the link format, the service worker, and every class, prop and export from 1.3.0.
 
 ## 16 November 2026: 1.3.0
 

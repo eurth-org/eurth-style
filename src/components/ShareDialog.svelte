@@ -8,11 +8,13 @@
    *   <ShareDialog bind:open url={link} title="Orioni: a kingdom" text="A kingdom by the sea. Made with Governmint." />
    */
   import { faBluesky, faFacebook, faLinkedin, faReddit, faTelegram, faTumblr, faWhatsapp, faXTwitter } from '@fortawesome/free-brands-svg-icons';
-  import { faCopy, faEllipsis, faEnvelope, faShareNodes, faXmark, type IconDefinition } from '@fortawesome/free-solid-svg-icons';
+  import { faCopy, faEllipsis, faEnvelope, faShareNodes, type IconDefinition } from '@fortawesome/free-solid-svg-icons';
   import yurt from '../assets/eurth-yurt-circle.svg?raw';
   import { paperPlane, toast } from '../fun.js';
   import { canShare, copyText, shareSheet, shareTargets } from '../share.js';
+  import { lineClose } from '../line.js';
   import Icon from './Icon.svelte';
+  import Line from './Line.svelte';
 
   let {
     open = $bindable(false),
@@ -58,6 +60,13 @@
     if (!open && dialog.open) dialog.close();
   });
 
+  // More: the device's own share sheet, with every app the visitor has. Where a browser has
+  // none, the words and the link are copied instead, to paste wherever they like.
+  async function more() {
+    if (sheet) await shareSheet({ url, title, text });
+    else toast((await copyText(`${text}\n\n${url}`)) ? 'Copied with its link: paste it anywhere.' : 'Select the link and copy it.');
+  }
+
   async function copy(button: HTMLElement) {
     if (await copyText(url)) {
       toast('Link copied.');
@@ -72,7 +81,7 @@
 <dialog bind:this={dialog} class="eu-dialog" onclose={() => (open = false)} aria-labelledby="eu-share-title">
   <div class="eu-dialog-top">
     <h2 id="eu-share-title"><Icon icon={faShareNodes} /> {heading}</h2>
-    <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon" aria-label="Close" onclick={() => dialog.close()}><Icon icon={faXmark} /></button>
+    <button type="button" class="eu-btn eu-btn--quiet eu-btn--icon" aria-label="Close" onclick={() => dialog.close()}><Line icon={lineClose} /></button>
   </div>
   <p class="preview">{text}</p>
 
@@ -95,11 +104,9 @@
         </a>
       </li>
     {/each}
-    {#if sheet}
-      <li>
-        <button type="button" class="eu-btn" onclick={() => shareSheet({ url, title, text })}><Icon icon={faEllipsis} /> More</button>
-      </li>
-    {/if}
+    <li>
+      <button type="button" class="eu-btn" onclick={more}><Icon icon={faEllipsis} /> More</button>
+    </li>
   </ul>
   <p class="eu-help">Plain links: each opens that site's own share page with the link filled in. Nothing is posted until you post it.</p>
 </dialog>

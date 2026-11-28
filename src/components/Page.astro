@@ -1,11 +1,15 @@
 ---
 // Every page of every tool: the head (search and sharing tags, icons, the theme before the first
-// paint), the header, the footer, the offline note and the page's shared behaviour. A tool
+// paint), the header, the scroll line, the footer, the offline note and the page's shared behaviour. A tool
 // writes its own content into the slot and never rebuilds any of this.
 //
 //   <Page site={site} title="Guide" description="…" crumbs={[{ name: 'Guide', path: '/guide/' }]}>
 //     …the page…
-//     <Fragment slot="inspirations">Inspired by …</Fragment>
+//     <ThanksItem slot="thanks" icon={faCodeBranch}>Inspired by …</ThanksItem>     a line of the footer's "With thanks"
+//     <Fragment slot="inspirations">Inspired by …</Fragment>                        the older way: one line, as a sentence
+//     <Fragment slot="mark" set:html={coin} />      only for a tool with a mark of its own
+//     <a slot="bar" class="eu-barlink" href="#about">About</a>      one more pill in the blue bar
+//     <Actions slot="actions" client:load />                        the tool's buttons, on the name's line
 //   </Page>
 import '../../dist/eurth.css';
 import { HEAD_SCRIPT, THEME_COLOR } from '../generated.js';
@@ -76,11 +80,18 @@ const data: object[] = [organization(), webSite(site), ...(crumbs?.length ? [bre
   </head>
   <body>
     <a class="eu-skip" href="#main">Skip to the content</a>
-    <Header site={site} path={path} />
+    <!-- How far down the page you are: a thin line along the top of the screen. -->
+    {site.scrollLine !== false && <div class="eu-progress" aria-hidden="true" />}
+    <Header site={site} path={path} ownMark={Astro.slots.has('mark')} moreBar={Astro.slots.has('bar')} toolActions={Astro.slots.has('actions')}>
+      <slot name="mark" slot="mark" />
+      <slot name="bar" slot="bar" />
+      <slot name="actions" slot="actions" />
+    </Header>
     <main id="main" class="eu-main">
       <slot />
     </main>
-    <Footer site={site}>
+    <Footer site={site} inspired={Astro.slots.has('inspirations')}>
+      <slot name="thanks" slot="thanks" />
       <slot name="inspirations" slot="inspirations" />
     </Footer>
     <OfflineNote client:idle name={site.name} />
