@@ -1,0 +1,18 @@
+---
+// A picture a page layout was given (GlossaryPage, GalleryPage): an image with its description,
+// or SVG the tool drew itself. Lazy, with its size, so nothing shifts while it loads.
+import type { PageArt } from '../build.js';
+
+interface Props {
+  art: PageArt;
+}
+const { art } = Astro.props;
+---
+
+{
+  'svg' in art ? (
+    <span role={art.alt ? 'img' : undefined} aria-label={art.alt || undefined} aria-hidden={art.alt ? undefined : 'true'} set:html={art.svg} />
+  ) : (
+    <img src={art.src} alt={art.alt} width={art.width ?? 1200} height={art.height ?? 630} loading="lazy" decoding="async" />
+  )
+}

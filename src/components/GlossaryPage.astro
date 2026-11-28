@@ -1,0 +1,126 @@
+---
+// A glossary: every term a card with an id to link to and, where one helps, a small picture.
+// The whole set goes to search engines as a DefinedTermSet. A tool gives the terms as data (one
+// list, or groups under headings); the arrangement is the suite's, so it changes for every tool
+// at once.
+//
+//   <GlossaryPage site={site} title="Glossary of motto terms" description="…" terms={terms}
+//     art={{ gravitas: { src: picture, alt: 'A plate with a thick frame.' } }}>
+//     <Fragment slot="mark" set:html={mark} />
+//     <Fragment slot="lead">The words this tool uses. See the <a href="/guide/">guide</a>.</Fragment>
+//   </GlossaryPage>
+//
+// It is Page with the layout written for you: the slots Page takes (mark, bar, actions, thanks,
+// inspirations, head) pass straight through.
+import { definedTermSet, pageId, type GlossaryGroup, type GlossaryTerm, type PageArt, type PageNext, type Site } from '../build.js';
+import Art from './Art.astro';
+import NextStep from './NextStep.astro';
+import Page from './Page.astro';
+import PageHead from './PageHead.astro';
+
+interface Props {
+  /** The tool's own facts, from defineSite() in eurth.config.mjs. */
+  site: Site & { host: string };
+  /** The page's one headline, and its title. */
+  title: string;
+  /** For search engines and link previews: unique to this page. */
+  description: string;
+  /** The terms, in the order to show them. Or give `groups`. */
+  terms?: GlossaryTerm[];
+  /** The terms in groups, each under a heading of its own. */
+  groups?: GlossaryGroup[];
+  /** Pictures by term id, for a tool that keeps them apart from the words. A term's own `art` wins. */
+  art?: Record<string, PageArt>;
+  /** A sentence or two under the headline. For links or emphasis, use the "lead" slot instead. */
+  lead?: string;
+  /** One word for the kind of page; it is also the last step of the trail. */
+  kicker?: string;
+  /** The page's own address. */
+  path?: string;
+  /** What the page ends with: one thing to do next. false leaves it out. For words with links, use the "next" slot. */
+  next?: PageNext;
+  /** This page's sharing image, 1200 by 630 PNG, and what it shows. Defaults: /og.png and site.ogAlt. */
+  ogImage?: string;
+  ogAlt?: string;
+  /** More structured data, beside what this layout writes itself. */
+  jsonld?: object[];
+}
+const { site, title, description, terms = [], groups = [], art = {}, lead, kicker = 'Glossary', path = '/glossary/', next, ogImage, ogAlt, jsonld = [] } = Astro.props;
+const filled = { mark: Astro.slots.has('mark'), bar: Astro.slots.has('bar'), actions: Astro.slots.has('actions'), inspirations: Astro.slots.has('inspirations') };
+
+const ready = (list: GlossaryTerm[]) => list.map((t) => ({ ...t, id: t.id ?? pageId(t.term) })).map((t) => ({ ...t, art: t.art ?? art[t.id], also: t.also ? [t.also].flat() : [] }));
+const sets = [...(terms.length ? [{ title: '', id: undefined, intro: undefined, terms: ready(terms) }] : []), ...groups.map((g) => ({ ...g, id: g.id ?? pageId(g.title), terms: ready(g.terms) }))];
+const all = sets.flatMap((set) => set.terms);
+const named = new Map(all.map((t) => [t.id, t.term]));
+---
+
+<Page
+  site={site}
+  title={title}
+  description={description}
+  crumbs={[{ name: kicker, path }]}
+  jsonld={[definedTermSet(site, { name: title, path, terms: all }), ...jsonld]}
+  ogImage={ogImage}
+  ogAlt={ogAlt}
+  filled={filled}
+>
+    <slot name="mark" slot="mark" />
+    <slot name="bar" slot="bar" />
+    <slot name="actions" slot="actions" />
+    <slot name="thanks" slot="thanks" />
+    <slot name="inspirations" slot="inspirations" />
+    <slot name="head" slot="head" />
+  <PageHead site={site} kicker={kicker} title={title} lead={lead} filled={{ lead: Astro.slots.has('lead'), art: Astro.slots.has('art') }}>
+    <slot name="lead" slot="lead" />
+    <slot name="art" slot="art" />
+  </PageHead>
+
+  <slot name="before" />
+  {
+    sets.map((set) => {
+      const list = (
+        <dl class="eu-terms">
+          {set.terms.map((t) => (
+            <div class="eu-term" id={t.id}>
+              <dt>{t.term}</dt>
+              <dd>
+                {t.art && (
+                  <div class="eu-term-art">
+                    <Art art={t.art} />
+                  </div>
+                )}
+                {t.also.length > 0 && <span class="eu-term-also">Also: {t.also.join(', ')}.</span>}
+                <span>{t.definition}</span>
+                {t.see && t.see.some((id) => named.has(id)) && (
+                  <span class="eu-term-also">
+                    See also {t.see.filter((id) => named.has(id)).map((id, at) => <>{at > 0 && ', '}<a href={`#${id}`}>{named.get(id)}</a></>)}.
+                  </span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      );
+      return set.title ? (
+        <section class="eu-termgroup" aria-labelledby={`${set.id}-title`}>
+          <h2 id={`${set.id}-title`}>{set.title}</h2>
+          {set.intro && <p class="eu-muted">{set.intro}</p>}
+          {list}
+        </section>
+      ) : (
+        list
+      );
+    })
+  }
+
+  <slot name="after" />
+  {
+    Astro.slots.has('next') ? (
+      <NextStep site={site} next={next}>
+        <slot name="next" />
+      </NextStep>
+    ) : (
+      <NextStep site={site} next={next} />
+    )
+  }
+</Page>

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { finishBuild } from '../src/astro/integration.js';
 import { ref as browserRef, wikipedia } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
-import { GITHUB_FROM, defineSite, everyTool, githubLinksAllowed, launchedTools, pageTitle, ref, unlaunchedTools, webApplication, breadcrumbs, definedTermSet } from '../src/build.js';
+import { GITHUB_FROM, pageId, defineSite, everyTool, githubLinksAllowed, launchedTools, pageTitle, ref, unlaunchedTools, webApplication, breadcrumbs, definedTermSet } from '../src/build.js';
 import { fileSlug, pictureFilename } from '../src/download.js';
 import { decodeState, encodeState, stateLink } from '../src/link.js';
 import { DEFAULTS, decodePrefs, encodePrefs } from '../src/prefs.js';
@@ -336,5 +336,50 @@ describe("the pinned name's line", () => {
     expect(header.indexOf('class="eu-progress"')).toBeGreaterThan(header.indexOf('class="eu-masthead"'));
     expect(page).not.toContain('eu-progress');
     expect(rule('.eu-progress')).toMatch(/position: absolute;[\s\S]*bottom: -1px;/);
+  });
+});
+
+describe('layouts a tool imports instead of writing', () => {
+  const css = readFileSync(new URL('../dist/eurth.css', import.meta.url), 'utf8');
+  const component = (/** @type {string} */ name) => readFileSync(new URL(`../src/components/${name}`, import.meta.url), 'utf8');
+
+  it('lays the maker out in the stylesheet, so a tool needs no grid of its own', () => {
+    expect(css).toMatch(/\.eu-maker-columns \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, var\(--eu-maker-result, 1\.4fr\)\)/);
+    expect(css).toMatch(/\.eu-maker-after \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  });
+
+  it('pins the result under the name\'s line, and lets go on a narrow screen', () => {
+    expect(css).toMatch(/\.eu-maker--pin \.eu-maker-result \{\s*position: sticky;\s*top: calc\(var\(--eu-sticky-top, 0px\) \+ var\(--space-4\)\)/);
+    const narrow = css.slice(css.indexOf('@media (max-width: 900px) {\n  .eu-maker-columns'));
+    expect(narrow).toMatch(/\.eu-maker-result \{\s*order: -1;/);
+    expect(narrow).toMatch(/\.eu-maker--pin \.eu-maker-result \{\s*position: static;/);
+  });
+
+  it('has a component for every page a tool has, and the parts inside the maker', () => {
+    for (const name of ['MakerPage.astro', 'GuidePage.astro', 'GlossaryPage.astro', 'GalleryPage.astro', 'NextStep.astro', 'MakerLayout.svelte', 'Section.svelte', 'Downloads.svelte', 'SaveShareCard.svelte', 'ExportCard.svelte']) {
+      expect(component(name).length, name).toBeGreaterThan(200);
+    }
+  });
+
+  it('hands Page\'s slots on from every page layout, and says which were really given', () => {
+    for (const name of ['MakerPage.astro', 'GuidePage.astro', 'GlossaryPage.astro', 'GalleryPage.astro']) {
+      const source = component(name);
+      for (const slot of ['mark', 'bar', 'actions', 'thanks', 'inspirations', 'head']) expect(source, `${name}: ${slot}`).toContain(`<slot name="${slot}" slot="${slot}" />`);
+      expect(source, name).toContain('filled={filled}');
+    }
+  });
+
+  it('keeps the starter free of layout styles of its own', () => {
+    const maker = readFileSync(new URL('../starter/src/tool/Maker.svelte', import.meta.url), 'utf8');
+    expect(maker).not.toMatch(/^<style/m);
+    for (const page of ['index', 'guide', 'glossary', 'templates']) {
+      expect(readFileSync(new URL(`../starter/src/pages/${page}.astro`, import.meta.url), 'utf8'), page).not.toMatch(/^<style/m);
+    }
+  });
+
+  it('makes an id from a term', () => {
+    expect(pageId('Grand style')).toBe('grand-style');
+    expect(pageId('Liberté, égalité')).toBe('liberte-egalite');
+    expect(pageId('  ')).toBe('item');
   });
 });

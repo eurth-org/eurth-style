@@ -27,7 +27,8 @@ npm run images       # icons and the sharing image, after changing them
 ```
 
 - `eurth.config.mjs`: the tool's name, address, title and pages. Build time only.
-- `src/tool/model.ts`: the tool's logic, free of the page. `src/tool/Maker.svelte`: the tool itself.
+- `src/tool/model.ts`: the tool's logic, free of the page. `src/tool/Maker.svelte`: the tool itself, inside `MakerLayout` from `@eurth/style`.
+- The layout of every page comes from `@eurth/style` (`MakerPage`, `MakerLayout`, `GuidePage`, `GlossaryPage`, `GalleryPage`), so it changes with the suite on the nightly update. No file here has layout styles of its own; keep it that way.
 - `src/pages/`: the maker, the guide, the glossary, the templates and the 404 page.
 - `tests/shell.test.js`: the checks every tool runs. `tests/model.test.ts`: this tool's own.
 - `LAUNCH_AT`: the moment the door opens.

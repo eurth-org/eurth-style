@@ -1,0 +1,41 @@
+---
+// How a written page ends: one thing to do next, with the button first in mind. By default it
+// sends the reader to the tool itself, and from there to Eurth.
+//
+//   <NextStep site={site} />
+//   <NextStep site={site} next={{ title: 'Start from one', href: '/templates/', label: 'See the templates' }} />
+import { EURTH, type PageNext, type Site } from '../build.js';
+import { lineArrowRight } from '../line.js';
+import Line from './Line.astro';
+
+interface Props {
+  site: Site & { host: string };
+  next?: PageNext;
+}
+const { site, next = {} } = Astro.props;
+const { title = 'Try it', text, href = '/', label = `Open ${site.name}` } = next || {};
+---
+
+{
+  next !== false && (
+    <div class="eu-next">
+      <div class="eu-next-words">
+        <h2>{title}</h2>
+        <p>
+          {Astro.slots.has('default') ? (
+            <slot />
+          ) : (
+            (text ?? (
+              <>
+                Open {site.name} and put this to use. When the result looks right, give it a country: <a href={EURTH.home}>Eurth</a> has a world for it to live in.
+              </>
+            ))
+          )}
+        </p>
+      </div>
+      <a class="eu-btn eu-btn--primary" href={href}>
+        {label} <Line icon={lineArrowRight} />
+      </a>
+    </div>
+  )
+}

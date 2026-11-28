@@ -131,6 +131,29 @@ const busy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" role
       <p class="eu-help">Settings that belong together share a card, under a heading with an icon, as in Flagwright and Governmint. Where the sections are steps to take in order, a number comes first.</p>
     </Demo>
 
+    <Demo title="The maker's layout" uses="MakerLayout.svelte  Section.svelte  Downloads.svelte  SaveShareCard.svelte  ExportCard.svelte">
+      <div class="eu-maker" style="--eu-maker-result: 1.2fr">
+        <div class="eu-maker-toolbar">
+          <button type="button" class="eu-btn">Random</button>
+          <button type="button" class="eu-btn">Start again</button>
+        </div>
+        <div class="eu-maker-columns">
+          <div class="eu-maker-settings">
+            <section class="eu-card eu-card--outline"><h3 class="eu-card-title"><span class="eu-step">1</span> Settings</h3><p class="eu-help">One section per group, in the order they are used.</p></section>
+            <section class="eu-card eu-card--outline"><h3 class="eu-card-title"><span class="eu-step">2</span> More settings</h3></section>
+          </div>
+          <div class="eu-maker-result">
+            <section class="eu-card eu-card--outline"><h3 class="eu-card-title">The result</h3><p class="eu-help">The picture or the text, its description, the row that saves it.</p></section>
+          </div>
+        </div>
+        <div class="eu-maker-after">
+          <section class="eu-card eu-card--outline"><h3 class="eu-card-title">Save &amp; share</h3></section>
+          <section class="eu-card eu-card--outline"><h3 class="eu-card-title">Export</h3></section>
+        </div>
+      </div>
+      <p class="eu-help">A tool writes no layout of its own: the toolbar, the settings beside the result, and under both what leaves. On a phone it is one column, the result first. The pages around it are laid out the same way, by MakerPage, GuidePage, GlossaryPage and GalleryPage.</p>
+    </Demo>
+
     <Demo title="Toast and offline note" uses="toast()  .eu-toast  OfflineNote.svelte">
       <div class="eu-stack still">
         <div class="eu-toast" role="presentation">Freshly drawn, and copied.</div>

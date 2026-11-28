@@ -1,4 +1,55 @@
 /**
+ * @typedef {object} Tool
+ * @property {string} id       Its subdomain, and its key everywhere: 'flag' for flag.eurth.org.
+ * @property {'tool' | 'hub' | 'site'} kind
+ * @property {string} name
+ * @property {string} url
+ * @property {string} pitch    One line, no full stop.
+ * @property {string} launch   ISO time with offset.
+ * @property {number} [door]   Its door in the advent calendar.
+ */
+/**
+ * A picture for a page layout (GlossaryPage, GalleryPage): a file or data address with its
+ * description, or SVG the tool drew itself.
+ * @typedef {{ src: string, alt: string, width?: number, height?: number } | { svg: string, alt?: string }} PageArt
+ */
+/**
+ * A term of a glossary (GlossaryPage).
+ * @typedef {object} GlossaryTerm
+ * @property {string} term          The word: "Gravitas".
+ * @property {string} definition    What it means, in a sentence or two.
+ * @property {string} [id]          Its id on the page, to link to; made from the term if left out.
+ * @property {string | string[]} [also]  Other names for the same thing.
+ * @property {string[]} [see]       Ids of related terms on the same page.
+ * @property {PageArt} [art]        A small picture, where one helps.
+ */
+/**
+ * A group of a glossary's terms, under a heading of its own.
+ * @typedef {{ title: string, id?: string, intro?: string, terms: GlossaryTerm[] }} GlossaryGroup
+ */
+/**
+ * A tile of a gallery (GalleryPage): a template, an example, a preset.
+ * @typedef {object} GalleryItem
+ * @property {string} name          Its name: "A calm republic".
+ * @property {string} href          Where it opens: the maker with this design in its link.
+ * @property {string} [note]        A line about it.
+ * @property {string} [id]          Its id on the page.
+ * @property {PageArt} [art]        Its picture.
+ */
+/**
+ * A group of a gallery's tiles, under a heading of its own.
+ * @typedef {{ title: string, id?: string, intro?: string, items: GalleryItem[] }} GalleryGroup
+ */
+/**
+ * What a written page ends with: one thing to do next. false leaves it out.
+ * @typedef {false | { title?: string, text?: string, href?: string, label?: string }} PageNext
+ */
+/**
+ * An id for a place on a page, from its words: "Grand style" becomes "grand-style".
+ * @param {string} words
+ */
+export function pageId(words: string): string;
+/**
  * The moment this build counts as "now". The launch workflow sets EURTH_BUILD_TIME to the
  * door's time, builds ahead of it and deploys when it arrives; every other build uses the clock
  * of the machine that builds.
@@ -175,16 +226,6 @@ export function article(site: Site, { headline, path, description, updated }: {
     };
 };
 /**
- * @typedef {object} Tool
- * @property {string} id       Its subdomain, and its key everywhere: 'flag' for flag.eurth.org.
- * @property {'tool' | 'hub' | 'site'} kind
- * @property {string} name
- * @property {string} url
- * @property {string} pitch    One line, no full stop.
- * @property {string} launch   ISO time with offset.
- * @property {number} [door]   Its door in the advent calendar.
- */
-/**
  * @typedef {object} Site
  * @property {string} id           The tool's id in tools.json ('flag'); for a site that isn't a tool, its subdomain.
  * @property {string} name         Title Case: "Flagwright".
@@ -232,6 +273,100 @@ export type Tool = {
      * Its door in the advent calendar.
      */
     door?: number | undefined;
+};
+/**
+ * A picture for a page layout (GlossaryPage, GalleryPage): a file or data address with its
+ * description, or SVG the tool drew itself.
+ */
+export type PageArt = {
+    src: string;
+    alt: string;
+    width?: number;
+    height?: number;
+} | {
+    svg: string;
+    alt?: string;
+};
+/**
+ * A term of a glossary (GlossaryPage).
+ */
+export type GlossaryTerm = {
+    /**
+     * The word: "Gravitas".
+     */
+    term: string;
+    /**
+     * What it means, in a sentence or two.
+     */
+    definition: string;
+    /**
+     * Its id on the page, to link to; made from the term if left out.
+     */
+    id?: string | undefined;
+    /**
+     * Other names for the same thing.
+     */
+    also?: string | string[] | undefined;
+    /**
+     * Ids of related terms on the same page.
+     */
+    see?: string[] | undefined;
+    /**
+     * A small picture, where one helps.
+     */
+    art?: PageArt | undefined;
+};
+/**
+ * A group of a glossary's terms, under a heading of its own.
+ */
+export type GlossaryGroup = {
+    title: string;
+    id?: string;
+    intro?: string;
+    terms: GlossaryTerm[];
+};
+/**
+ * A tile of a gallery (GalleryPage): a template, an example, a preset.
+ */
+export type GalleryItem = {
+    /**
+     * Its name: "A calm republic".
+     */
+    name: string;
+    /**
+     * Where it opens: the maker with this design in its link.
+     */
+    href: string;
+    /**
+     * A line about it.
+     */
+    note?: string | undefined;
+    /**
+     * Its id on the page.
+     */
+    id?: string | undefined;
+    /**
+     * Its picture.
+     */
+    art?: PageArt | undefined;
+};
+/**
+ * A group of a gallery's tiles, under a heading of its own.
+ */
+export type GalleryGroup = {
+    title: string;
+    id?: string;
+    intro?: string;
+    items: GalleryItem[];
+};
+/**
+ * What a written page ends with: one thing to do next. false leaves it out.
+ */
+export type PageNext = false | {
+    title?: string;
+    text?: string;
+    href?: string;
+    label?: string;
 };
 export type Site = {
     /**

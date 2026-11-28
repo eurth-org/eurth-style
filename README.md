@@ -22,8 +22,10 @@ Nothing is built on install (the built files are committed) and nothing is loade
 | Import | What it is |
 | --- | --- |
 | `@eurth/style/components/Page.astro` | The layout of every page: head, header, footer, offline note. |
-| `@eurth/style/components/*.svelte` | `ShareButtons`, `ShareDialog`, `RandomButton`, `Deluminator`, `InstallButton`, `OfflineNote`, `Toast`, `VisitSwitches`, `Icon`, `Line`. |
-| `@eurth/style/components/*.astro` | For written pages: `PageHead`, `Figure`, `Note`, `Toc`. Icons in Astro files: `Fa`, `Line`. |
+| `@eurth/style/components/MakerPage.astro`, `GuidePage.astro`, `GlossaryPage.astro`, `GalleryPage.astro` | Whole pages laid out: a tool gives the words and the data, and writes no layout of its own. |
+| `@eurth/style/components/MakerLayout.svelte` | The maker laid out: toolbar, settings beside the result, what leaves. With `Section`, `Downloads`, `SaveShareCard`, `ExportCard`. |
+| `@eurth/style/components/*.svelte` | `ShareButtons`, `ShareDialog`, `ExportPanel`, `RandomButton`, `Deluminator`, `InstallButton`, `OfflineNote`, `Toast`, `VisitSwitches`, `Icon`, `Line`. |
+| `@eurth/style/components/*.astro` | Inside written pages: `PageHead`, `Figure`, `Note`, `Toc`, `NextStep`. Icons in Astro files: `Fa`, `Line`. |
 | `@eurth/style/line` | Every line-md animated icon, by name (`lineConfirm`, `lineHeartFilled`…): a page downloads only the ones it uses. |
 | `@eurth/style` | For browser code: `toast`, `niceWatcher`, `playTones`, the link state (`encodeState`, `stateLink`…), Markdown (`markdownText`, `markdownTable`), this visit's choices (`getPrefs`, `setPrefs`), `svgToPicture`, `pictureFilename`, `download`, `contrast`, `resolveColors`. |
 | `@eurth/style/build` | Build time only: `defineSite`, `launchedTools`, `ref`, and the structured-data builders. |
