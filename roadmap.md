@@ -18,14 +18,23 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
 
+## 29 November 2026: 1.12.1
+
+What a second look at 1.12.0 found, in Chrome at 1280, 390 and 320px wide and on an 844 by 390 screen, with and without script.
+
+- **Without script nothing is pinned.** On a phone the blue bar wraps to two or three rows; only the script can tell how tall that made it, and with the stylesheet's guess of one row, 52 to 104px of blue stayed on the screen above the name and jumps landed under it. Without script the header now scrolls away, as on a short screen and on paper, and `--eu-sticky-top` is 0.
+- **The scroll line is back on a short screen.** Under 420px of height the header isn't pinned, and the line, inside it since 1.12.0, scrolled away with it. There it runs along the top of the screen, as it did before.
+- **More checks in a real browser:** `eurth-smoke` now scrolls to the foot of the start page at a phone's width too, and fails if `--eu-sticky-top` or the page's `scroll-padding-top` falls short of the height the line covers, or if the scroll line isn't shown exactly once, under the name. On every page it looks for parts of the tool's own that stick to the top of the screen higher than the line reaches, and names them. Without script it checks that nothing stays pinned.
+- **This turns three tools red on their next push to `main`:** Bank, Passport and Seats (see Next), each with a part that stops behind the line. On purpose: the message names the part and the fix. A scheduled launch and the nightly update don't run the smoke test, so no door is held up.
+
 ## 28 November 2026: 1.12.0
 
 - **The name's line stays in view** (feedback log, 37): on every page of every tool the blue bar scrolls away and the line with the yurt, the tool's name and "by Eurth" stops at the top of the screen. Wherever a visitor is on a page, Eurth's name is on it. Nothing for a tool to switch on.
 - **The scroll line runs under it:** the thin eurth-blue line moved from the very top of the screen to the lower edge of the pinned line.
 - **`--eu-sticky-top`:** the height the pinned line covers, kept true by the shell (`pinnedHeader` in `fun.js`) when a line wraps. A tool's own pinned parts say `top: var(--eu-sticky-top, 0px)`; the page's `scroll-padding-top` and the contents list of written pages (`eu-toc`) already use it, so a heading you jump to and a field you tab to stop clear of the line.
-- **Short screens, paper and no script:** under 420px of height (a phone on its side, 400% zoom) and in print the header scrolls away as before, and on a short screen the scroll line runs along the top of the screen, as it did. Without script the header scrolls away too: nothing can then measure the blue bar, which wraps to two or three rows on a phone, and with a guessed height half of it stayed pinned and jumps landed under it.
-- **Checks in a real browser:** `eurth-smoke` scrolls to the foot of the start page, on a wide screen and at a phone's width, and fails if the tool's name is no longer at the top of the screen, if `--eu-sticky-top` or the page's `scroll-padding-top` falls short of the height the line covers, or if the scroll line isn't shown exactly once, under the name. On every page it looks for parts of the tool's own that stick to the top of the screen higher than the line reaches, and names them. Without script it checks that nothing stays pinned.
-- **Tools that pin parts of their own:** Governmint and Flagwright had their bars moved under the line first, in their own repositories (eurth-government#15, eurth-flag#5). Bank, Passport and Seats pin something too and have still to follow (see Next); none of the three has opened its door.
+- **Short screens and paper:** under 420px of height (a phone on its side, 400% zoom) and in print the header scrolls away as before.
+- **A check in a real browser:** `eurth-smoke` scrolls to the foot of the start page and fails if the tool's name is no longer at the top of the screen.
+- **Tools that pin parts of their own:** Governmint and Flagwright had their bars moved under the line first, in their own repositories (eurth-government#15, eurth-flag#5). Bank, Passport and Seats pin something too and have still to follow (see Next); none of the three has opened its door. (As released, this line said no other tool pinned anything: that came from copies of the repositories six days old, and was wrong.)
 
 ## 22 November 2026: 1.11.0
 
