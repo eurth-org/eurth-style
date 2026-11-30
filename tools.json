@@ -21,6 +21,7 @@
     { "id": "anthem", "kind": "tool", "name": "Anthem", "url": "https://anthem.eurth.org", "pitch": "Words for your anthem", "launch": "2026-12-21T00:00:00+01:00", "door": 12},
     { "id": "prompt", "kind": "tool", "name": "Prompts", "url": "https://prompt.eurth.org", "pitch": "A worldbuilding prompt a day", "launch": "2026-12-22T00:00:00+01:00", "door": 13},
     { "id": "wiki", "kind": "tool", "name": "Wiki", "url": "https://wiki.eurth.org", "pitch": "Your country, wiki-ready", "launch": "2026-12-23T00:00:00+01:00", "door": 14},
-    { "id": "card", "kind": "tool", "name": "Card", "url": "https://card.eurth.org", "pitch": "Everything about your nation, on one card", "launch": "2026-12-24T00:00:00+01:00", "door": 15}
+    { "id": "card", "kind": "tool", "name": "Card", "url": "https://card.eurth.org", "pitch": "Everything about your nation, on one card", "launch": "2026-12-24T00:00:00+01:00", "door": 15},
+    { "id": "seal", "kind": "tool", "name": "Seal", "url": "https://seal.eurth.org", "pitch": "Signed, sealed, delivered", "launch": "2027-12-31T00:00:00+01:00" }
   ]
 }
