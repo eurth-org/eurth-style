@@ -1,4 +1,4 @@
-/*! @eurth/style 1.14.0 — built from tokens.json by build/build.mjs. Don't edit: change tokens.json or src/css. */
+/*! @eurth/style 1.15.0 — built from tokens.json by build/build.mjs. Don't edit: change tokens.json or src/css. */
 
 /* Tokens. Light is the default; the head script sets data-theme before the first paint, and
    without script the page follows the device. data-theme also works on any element. */
@@ -881,19 +881,43 @@ a.eu-card:hover {
 /* The header stays with the reader: the blue bar scrolls away and the name's line (the yurt,
    the tool's name, "by Eurth") stops at the top of the screen, with the scroll line along its
    lower edge. The whole header is pinned one blue bar's height above the screen, so only the
-   name's line shows. src/fun.js (pinnedHeader) measures both heights, in case a line wraps:
+   name's line shows; when the reader scrolls up again the blue bar comes back down, and leaves
+   on the way down. src/fun.js (pinnedHeader) measures the heights, in case a line wraps, and
+   says when the bar shows:
      --eu-topbar-height  how tall the blue bar is
-     --eu-sticky-top     how much of the screen's top the name's line covers: where anything
-                         else that sticks should stop. A tool's own pinned bar or preview says
-                         top: var(--eu-sticky-top, 0px), plus its own space if it wants any. */
+     --eu-name-height    how tall the name's line is, with its lower edge
+     --eu-sticky-top     how much of the screen's top the header covers just now: the name's
+                         line, plus the blue bar while it shows. Where anything else that
+                         sticks should stop: a tool's own pinned bar or preview says
+                         top: var(--eu-sticky-top, 0px), plus its own space if it wants any.
+   --eu-sticky-top is a length the browser can glide from one value to the next, so the bar
+   slides in and everything pinned under it moves down with it, in step. */
+@property --eu-sticky-top {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 :root {
   --eu-topbar-height: calc(var(--size-target) + 2 * var(--space-2));
+  --eu-name-height: calc(var(--size-target) + 2 * var(--space-2) + 1px);
   --eu-sticky-top: calc(var(--size-target) + 2 * var(--space-2) + 1px);
+}
+
+/* The glide, only while the blue bar comes or goes (the script says when): a height that
+   changes because a line wrapped, on a phone turned on its side, takes effect at once. */
+html.eu-gliding {
+  transition: --eu-sticky-top 0.2s ease-out;
+}
+
+/* The motion switch stills everything inside the page (50-delight.css); this is the page itself. */
+html[data-motion='still'] {
+  transition: none;
 }
 
 .eu-header {
   position: sticky;
-  top: calc(-1 * var(--eu-topbar-height));
+  top: calc(var(--eu-sticky-top) - var(--eu-topbar-height) - var(--eu-name-height));
   z-index: 30;
   border-bottom: 1px solid var(--line);
   background: var(--surface);
@@ -1059,7 +1083,8 @@ a.eu-card:hover {
   font: var(--type-brand);
 }
 
-/* A tool's own buttons on the name's line, at its right end. */
+/* A tool's own buttons on the name's line, at its right end, and last of all the "?" button
+   that opens About: always in view, since the line is. */
 .eu-masthead-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1078,6 +1103,18 @@ a.eu-card:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* About, in the blue bar: a button that looks like the pills beside it. */
+button.eu-barlink {
+  appearance: none;
+}
+
+/* Without script nothing could open About, so neither of its buttons is there. */
+@media (scripting: none) {
+  [data-eu-about] {
+    display: none;
+  }
 }
 
 /* The Deluminator arrives with the script; its place is kept, so nothing shifts. */
@@ -1304,6 +1341,16 @@ a.eu-card:hover {
 
   /* On a phone the pages keep their icons and only the page you're on keeps its word. */
   .eu-nav--icons .eu-barlink:not([aria-current='page']) .eu-nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* About keeps its icon and, like the pages you're not on, leaves its word to screen readers. */
+  .eu-about-label {
     position: absolute;
     width: 1px;
     height: 1px;

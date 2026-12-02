@@ -1,6 +1,6 @@
 ---
 // The components, each in both themes. The header and footer of this page are the real ones.
-import { faCheck, faDice, faDownload, faLayerGroup, faShareNodes, faTableCellsLarge, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faCircleQuestion, faDice, faDownload, faLayerGroup, faShareNodes, faTableCellsLarge, faTrash } from '@fortawesome/free-solid-svg-icons';
 import Fa from '../../../src/components/Fa.astro';
 import Figure from '../../../src/components/Figure.astro';
 import Line from '../../../src/components/Line.astro';
@@ -232,6 +232,25 @@ const busy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" role
       <h2 id="live">Sharing, toasts and delights, live</h2>
       <div class="eu-card">
         <Playground client:visible url={`${site.url}/`} />
+      </div>
+    </section>
+
+    <section class="eu-stack" aria-labelledby="about">
+      <h2 id="about">About, and the blue bar on the way up <code>AboutDialog.svelte</code></h2>
+      <div class="eu-card eu-prose">
+        <p>
+          Every page of every tool has the same About window, opened three ways: the <strong>About</strong> pill in the blue bar, the <strong>?</strong> button at the right end of the name's line, and the
+          <kbd>?</kbd> key. It says what the tool does, where your work is kept, where ideas go, which keys do what, and holds this visit's switches: single-key shortcuts, sound and motion.
+        </p>
+        <p><button type="button" class="eu-btn" data-eu-about><Fa icon={faCircleQuestion} /> Open About</button></p>
+        <p>
+          A tool writes none of it. In <code>defineSite()</code> it gives <code>about</code>, a paragraph or two on what it does, and <code>keys</code>, its own shortcuts; the window and both buttons come with
+          <code>Page</code>. Anything marked <code>data-eu-about</code> opens it, like the button above.
+        </p>
+        <p>
+          Scroll down and the blue bar leaves while the name's line stays. <strong>Scroll up, anywhere on the page, and the blue bar slides back in</strong>, so the pages, About, the Tools menu and the
+          Deluminator are never far. Whatever a tool pins under the header (<code>top: var(--eu-sticky-top, 0px)</code>) moves down with the bar and back again, by itself.
+        </p>
       </div>
     </section>
 

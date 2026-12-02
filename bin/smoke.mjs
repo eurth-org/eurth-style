@@ -172,6 +172,70 @@ try {
     }
   }
   await page.setViewportSize({ width: 1280, height: 900 });
+
+  // The blue bar comes back on the way up, and leaves on the way down (HANDBOOK, Shell): the
+  // reader's own scrolling brings it, a jump the page makes itself does not. A real wheel here.
+  const header = () =>
+    page.evaluate(async () => {
+      const frames = (/** @type {number} */ n) => new Promise((done) => (function step() { n-- > 0 ? requestAnimationFrame(step) : done(undefined); })());
+      await frames(3);
+      await new Promise((done) => setTimeout(done, 400));
+      const root = document.documentElement;
+      const head = document.querySelector('.eu-header');
+      const bar = document.querySelector('.eu-topbar')?.getBoundingClientRect();
+      return { y: scrollY, room: root.scrollHeight - innerHeight, bar: bar ? { top: bar.top, bottom: bar.bottom } : null, covers: head?.getBoundingClientRect().bottom ?? 0, stickyTop: parseFloat(getComputedStyle(root).getPropertyValue('--eu-sticky-top')) };
+    });
+  if ((await header()).room > 1600) {
+    await page.mouse.move(640, 450);
+    // Keyboard focus in the bar would keep it (the Tools menu was just closed with Escape).
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    await page.evaluate(() => scrollTo({ top: 1200, behavior: 'instant' }));
+    await page.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
+    const jumped = await header();
+    check(!!jumped.bar && jumped.bar.bottom <= 1, 'a jump the page makes itself leaves the blue bar away');
+    await page.mouse.wheel(0, -120);
+    const up = await header();
+    check(!!up.bar && Math.abs(up.bar.top) <= 1, 'scrolling up brings the blue bar back');
+    check(Math.abs(up.covers - up.stickyTop) <= 1, `--eu-sticky-top grows with it, so pinned parts move down, not under (${up.stickyTop}px for ${up.covers}px)`);
+    await page.mouse.wheel(0, 240);
+    const down = await header();
+    check(!!down.bar && down.bar.bottom <= 1 && Math.abs(down.covers - down.stickyTop) <= 1, 'scrolling down sends it away again');
+    // While the keyboard's focus is on one of its pills, the bar stays: focus is never out of sight.
+    await page.mouse.wheel(0, -120);
+    await page.locator('.eu-menu summary').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.mouse.wheel(0, 240);
+    const held = await header();
+    check(!!held.bar && Math.abs(held.bar.top) <= 1, 'the blue bar stays while keyboard focus is in it');
+    await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  }
+
+  // About (HANDBOOK, Shell): the "?" button on the name's line and the ? key open the suite's
+  // window; Escape closes it. A tool with an About of its own (Governmint) has none of this.
+  if ((await page.locator('#eu-about').count()) > 0) {
+    const open = () => page.evaluate(() => /** @type {HTMLDialogElement} */ (document.getElementById('eu-about')).open);
+    check((await page.locator('.eu-topbar [data-eu-about]').count()) === 1 && (await page.locator('.eu-masthead [data-eu-about]').count()) === 1, 'About has its pill in the blue bar and its "?" button on the name\'s line');
+    await page.locator('.eu-masthead [data-eu-about]').click();
+    check(await open(), 'the "?" button opens About');
+    check((await page.locator('#eu-about h2').innerText()).startsWith('About '), 'About says whose it is');
+    await page.keyboard.press('Escape');
+    check(!(await open()), 'Escape closes it');
+    await page.locator('body').press('?');
+    check(await open(), 'the ? key opens it too');
+    const keys = page.locator('#eu-about button[aria-pressed]', { hasText: 'Single-key shortcuts' });
+    await keys.click();
+    check((await keys.getAttribute('aria-pressed')) === 'false' && (await page.evaluate(() => window.name)) === 'eurth:1:a:0:a:0', 'single-key shortcuts switch off, for the visit (eurth:1:a:0:a:0)');
+    await page.keyboard.press('Escape');
+    await page.locator('body').press('?');
+    check(!(await open()), 'and then the ? key does nothing');
+    await page.locator('.eu-topbar [data-eu-about]').click();
+    check(await open(), 'the About pill opens it');
+    await keys.click();
+    await page.keyboard.press('Escape');
+    check((await page.evaluate(() => window.name)) === '', 'switched back on, window.name is empty again');
+  }
+
   check(hidden.size === 0, `nothing of the tool's own sticks behind the name's line${hidden.size ? `: ${[...hidden].join(', ')}. Write top: var(--eu-sticky-top, 0px), plus your own space (HANDBOOK.md, Shell)` : ''}`);
 
   // Offline: every page opens from the copy on the device, and the note says so.

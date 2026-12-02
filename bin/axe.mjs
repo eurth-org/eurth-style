@@ -85,41 +85,59 @@ try {
     for (const path of pages) {
       const page = await context.newPage();
       await page.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: 'networkidle' });
-      const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
-      for (const violation of violations) {
-        for (const node of violation.nodes) {
-          if (brandPair(violation, node)) continue;
-          findings += 1;
-          console.error(`${scheme} ${path}: ${violation.id} (${violation.impact}): ${violation.help}\n    ${node.target.join(' ')}\n    ${node.failureSummary?.split('\n').join('\n    ')}`);
+      // The page as it opens, and once more with the suite's About window open over it (on the
+      // start page: the window is the same on every page).
+      for (const view of ['', ' with About open']) {
+        const where = `${path}${view}`;
+        if (view) {
+          const opened = path === pages[0] && (await page.evaluate(() => {
+            const about = document.getElementById('eu-about');
+            if (!(about instanceof HTMLDialogElement)) return false;
+            about.showModal();
+            return true;
+          }));
+          if (!opened) continue;
+          await page.waitForTimeout(700);
         }
-      }
-      // Target size, at 44 by 44: everything pressable that isn't a link inside running text.
-      const small = targets < 44 ? [] : await page.evaluate((least) => {
-        const out = [];
-        for (const el of document.querySelectorAll('button, summary, select, textarea, input:not([type=hidden]), [role=button], a.eu-btn, a.eu-join, a.eu-card, nav a, .eu-menu-list a')) {
-          let box = el.getBoundingClientRect();
-          // A hidden radio or checkbox takes the size of the option around it.
-          const pill = el.closest('.eu-pill');
-          if (pill && el.matches('input')) box = pill.getBoundingClientRect();
-          // An input kept out of sight (a file picker behind a button, a switch drawn by its
-          // label) is pressed through its label: that is what must be large enough.
-          else if (el.matches('input') && (el.classList.contains('eu-visually-hidden') || box.width <= 2 || box.height <= 2)) {
-            // Not drawn at all (display: none): nothing to press, so nothing to measure.
-            if (!el.getClientRects().length) continue;
-            const label = el.labels?.[0];
-            if (label) box = label.getBoundingClientRect();
-            // A label that is itself kept out of sight only names the input for screen readers.
-            if (label && (box.width <= 2 || box.height <= 2)) continue;
+        const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze();
+        for (const violation of violations) {
+          for (const node of violation.nodes) {
+            if (brandPair(violation, node)) continue;
+            findings += 1;
+            console.error(`${scheme} ${where}: ${violation.id} (${violation.impact}): ${violation.help}\n    ${node.target.join(' ')}\n    ${node.failureSummary?.split('\n').join('\n    ')}`);
           }
-          const style = getComputedStyle(el);
-          if (!box.width || !box.height || style.visibility === 'hidden' || el.closest('[hidden], dialog:not([open]), details:not([open]) > :not(summary)')) continue;
-          if (box.width < least - 0.5 || box.height < least - 0.5) out.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''} "${(el.textContent ?? '').trim().slice(0, 40)}" is ${Math.round(box.width)} by ${Math.round(box.height)}`);
         }
-        return out;
-      }, targets);
-      for (const line of small) {
-        findings += 1;
-        console.error(`${scheme} ${path}: target smaller than ${targets} by ${targets} pixels\n    ${line}`);
+        // Target size, at 44 by 44: everything pressable that isn't a link inside running text.
+        const small = targets < 44 ? [] : await page.evaluate((least) => {
+          const out = [];
+          for (const el of document.querySelectorAll('button, summary, select, textarea, input:not([type=hidden]), [role=button], a.eu-btn, a.eu-join, a.eu-card, nav a, .eu-menu-list a')) {
+            let box = el.getBoundingClientRect();
+            // A hidden radio or checkbox takes the size of the option around it.
+            const pill = el.closest('.eu-pill');
+            if (pill && el.matches('input')) box = pill.getBoundingClientRect();
+            // An input kept out of sight (a file picker behind a button, a switch drawn by its
+            // label) is pressed through its label: that is what must be large enough.
+            else if (el.matches('input') && (el.classList.contains('eu-visually-hidden') || box.width <= 2 || box.height <= 2)) {
+              // Not drawn at all (display: none): nothing to press, so nothing to measure.
+              if (!el.getClientRects().length) continue;
+              const label = el.labels?.[0];
+              if (label) box = label.getBoundingClientRect();
+              // A label that is itself kept out of sight only names the input for screen readers.
+              if (label && (box.width <= 2 || box.height <= 2)) continue;
+            }
+            const style = getComputedStyle(el);
+            // With a window open over the page, only what is in it can be pressed.
+            const over = document.querySelector('dialog[open]');
+            if (over && !over.contains(el)) continue;
+            if (!box.width || !box.height || style.visibility === 'hidden' || el.closest('[hidden], dialog:not([open]), details:not([open]) > :not(summary)')) continue;
+            if (box.width < least - 0.5 || box.height < least - 0.5) out.push(`${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''} "${(el.textContent ?? '').trim().slice(0, 40)}" is ${Math.round(box.width)} by ${Math.round(box.height)}`);
+          }
+          return out;
+        }, targets);
+        for (const line of small) {
+          findings += 1;
+          console.error(`${scheme} ${where}: target smaller than ${targets} by ${targets} pixels\n    ${line}`);
+        }
       }
       await page.close();
     }
