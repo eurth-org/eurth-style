@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { GITHUB_FROM, pageId, defineSite, everyTool, githubLinksAllowed, launchedTools, pageTitle, ref, unlaunchedTools, webApplication, breadcrumbs, definedTermSet } from '../src/build.js';
 import { fileSlug, pictureFilename } from '../src/download.js';
 import { decodeState, encodeState, stateLink } from '../src/link.js';
-import { DEFAULTS, decodePrefs, encodePrefs } from '../src/prefs.js';
+import { DEFAULTS, decodePrefs, encodePrefs, setPrefs, shortcutsOn } from '../src/prefs.js';
 import { APPROVED, seasonOf } from '../src/seasonal.js';
 import { ART } from '../src/seasonal-art.js';
 import { lineConfirm, lineHeartFilled, lineStill, lineSunnyLoop, lineSvg } from '../src/line.js';
@@ -109,7 +109,7 @@ describe('a site and its pages', () => {
 });
 
 describe("this visit's choices", () => {
-  it('start on Auto, sound off, motion as the device asks', () => {
+  it('start on Auto, sound off, motion as the device asks, single-key shortcuts on', () => {
     expect(decodePrefs('')).toEqual(DEFAULTS);
     expect(encodePrefs(DEFAULTS)).toBe('');
   });
@@ -118,12 +118,27 @@ describe("this visit's choices", () => {
     for (const theme of ['auto', 'light', 'dark']) {
       for (const sound of [true, false]) {
         for (const motion of [true, false]) {
-          const prefs = { theme, sound, motion };
-          if (encodePrefs(prefs)) expect(decodePrefs(encodePrefs(prefs))).toEqual(prefs);
+          for (const shortcuts of [true, false]) {
+            const prefs = { theme, sound, motion, shortcuts };
+            if (encodePrefs(prefs)) expect(decodePrefs(encodePrefs(prefs))).toEqual(prefs);
+          }
         }
       }
     }
     expect(encodePrefs({ theme: 'dark', sound: false, motion: true })).toBe('eurth:1:d:0:a');
+  });
+
+  it('say that single keys are off in a fourth part, and only then, so an older release still reads the rest', () => {
+    // Before 1.15.0 the shape had three parts and nothing else was read: a visit with shortcuts on must look the same.
+    expect(encodePrefs({ theme: 'dark', sound: true, motion: false, shortcuts: true })).toBe('eurth:1:d:1:0');
+    expect(encodePrefs({ theme: 'auto', sound: false, motion: true, shortcuts: false })).toBe('eurth:1:a:0:a:0');
+    expect(decodePrefs('eurth:1:d:1:0')).toMatchObject({ shortcuts: true });
+    expect(decodePrefs('eurth:1:d:1:0:0')).toEqual({ theme: 'dark', sound: true, motion: false, shortcuts: false });
+    expect(decodePrefs('eurth:1:d:1:0:1')).toEqual(DEFAULTS);
+    expect(shortcutsOn()).toBe(true);
+    setPrefs({ shortcuts: false });
+    expect(shortcutsOn()).toBe(false);
+    setPrefs({ shortcuts: true });
   });
 
   it("ignore a window.name that isn't theirs", () => {
@@ -131,7 +146,7 @@ describe("this visit's choices", () => {
   });
 
   it('are read by the head script in the same shape', () => {
-    expect(HEAD_SCRIPT).toContain('/^eurth:1:([ald]):([01]):([a0])$/');
+    expect(HEAD_SCRIPT).toContain('/^eurth:1:([ald]):([01]):([a0])(?::0)?$/');
     expect(HEAD_SCRIPT).toContain("'#002b36':'#ffffff'");
     expect(HEAD_SCRIPT).not.toMatch(/localStorage|sessionStorage|cookie/);
   });
@@ -309,7 +324,27 @@ describe("the pinned name's line", () => {
   const rule = (/** @type {string} */ selector) => css.match(new RegExp(`(?:^|\\n)${selector.replace('.', '\\.')} \\{[^}]*\\}`))?.[0] ?? '';
 
   it('pins the header one blue bar above the screen, so the name stays in view', () => {
-    expect(rule('.eu-header')).toMatch(/position: sticky;\s*top: calc\(-1 \* var\(--eu-topbar-height\)\)/);
+    // The header's top follows --eu-sticky-top: the name's line alone, or with the blue bar while it shows.
+    expect(rule('.eu-header')).toMatch(/position: sticky;\s*top: calc\(var\(--eu-sticky-top\) - var\(--eu-topbar-height\) - var\(--eu-name-height\)\)/);
+    expect(css).toMatch(/--eu-name-height: calc\(var\(--size-target\) \+ 2 \* var\(--space-2\) \+ 1px\);\s*--eu-sticky-top: calc\(var\(--size-target\) \+ 2 \* var\(--space-2\) \+ 1px\)/);
+  });
+
+  it('glides the blue bar back in on the way up, with everything pinned under it', () => {
+    // A length the browser can move from one value to the next: whatever says top: var(--eu-sticky-top) moves in step.
+    expect(css).toMatch(/@property --eu-sticky-top \{\s*syntax: '<length>';\s*inherits: true;\s*initial-value: 0px;/);
+    // Only while the bar comes or goes: a height that changes because a line wrapped takes effect at once.
+    expect(css).toMatch(/html\.eu-gliding \{\s*transition: --eu-sticky-top 0\.2s/);
+    expect(css.indexOf("html[data-motion='still'] {")).toBeGreaterThan(css.indexOf('html.eu-gliding {'));
+    expect(css).toMatch(/html\[data-motion='still'\] \{\s*transition: none;/);
+    const fun = readFileSync(new URL('../src/fun.js', import.meta.url), 'utf8');
+    const pinned = fun.slice(fun.indexOf('export function pinnedHeader'), fun.indexOf('export function openAbout'));
+    // Only the reader's own scrolling brings it back, never a jump the page makes itself.
+    for (const signal of ["'wheel'", "'touchmove'", "'keydown'", "'mousedown'"]) expect(pinned).toContain(signal);
+    expect(pinned).toMatch(/up = byReader \? up - moved : 0/);
+    expect(pinned).toContain("root.classList.add('eu-gliding')");
+    // Keyboard focus in the bar is never out of sight, and the bar stays while it is in use.
+    expect(pinned).toMatch(/addEventListener\('focusin'/);
+    expect(pinned).toContain("details[open], :focus-visible");
   });
 
   it('lets go on a very short screen, on paper and without script, and says so in --eu-sticky-top', () => {
@@ -337,6 +372,62 @@ describe("the pinned name's line", () => {
     expect(header.indexOf('class="eu-progress"')).toBeGreaterThan(header.indexOf('class="eu-masthead"'));
     expect(page).not.toContain('eu-progress');
     expect(rule('.eu-progress')).toMatch(/position: absolute;[\s\S]*bottom: -1px;/);
+  });
+});
+
+describe('About, on every page', () => {
+  const component = (/** @type {string} */ name) => readFileSync(new URL(`../src/components/${name}`, import.meta.url), 'utf8');
+  const header = component('Header.astro');
+  const page = component('Page.astro');
+  const about = component('AboutDialog.svelte');
+  const fun = readFileSync(new URL('../src/fun.js', import.meta.url), 'utf8');
+
+  it('has a pill in the blue bar and a "?" button on the pinned line, both real buttons', () => {
+    const pill = header.match(/<button[^>]*eu-about-pill[^>]*>/)?.[0] ?? '';
+    const help = header.match(/<button[^>]*eu-about-help[^>]*>/)?.[0] ?? '';
+    for (const button of [pill, help]) expect(button).toMatch(/type="button"[\s\S]*data-eu-about[\s\S]*aria-haspopup="dialog"/);
+    expect(header.indexOf('eu-about-pill')).toBeLessThan(header.indexOf('class="eu-masthead"'));
+    expect(header.indexOf('eu-about-help')).toBeGreaterThan(header.indexOf('class="eu-masthead"'));
+    // The "?" stands alone, so it says what it opens, to screen readers and in a tooltip.
+    expect(help).toMatch(/aria-label=\{`About \$\{site\.name\} and keyboard shortcuts`\}/);
+    expect(help).toContain('data-tip="About and shortcuts (?)"');
+  });
+
+  it('comes with Page, unless the tool has an About of its own or wants none', () => {
+    expect(page).toMatch(/const about = site\.about !== false && !ownAbout;/);
+    expect(page).toMatch(/ownAbout = Astro\.slots\.has\('bar'\) && \/href=\(\["'\]\)#about\\1\/\.test\(await Astro\.slots\.render\('bar'\)\)/);
+    expect(page).toMatch(/\{\s*about && \(\s*<AboutDialog\s+client:idle/);
+    expect(page).toContain("about={about}");
+  });
+
+  it('says what the tool does, where work is kept, the keys and this visit\'s switches', () => {
+    for (const heading of ['What it does', 'Your work stays yours', 'Ideas', 'Keyboard', 'Sound and motion']) expect(about).toContain(heading);
+    expect(about).toContain('id="eu-about"');
+    expect(about).toContain('aria-labelledby="eu-about-title"');
+    for (const pref of ['shortcuts', 'sound', 'motion']) expect(about).toContain(`setPrefs({ ${pref}: !prefs.${pref} })`);
+    // The suite's own keys are always listed, after the tool's.
+    expect(about).toMatch(/\[\.\.\.keys, \{ keys: \['\?'\], does: 'This window' \}, \{ keys: \['Esc'\]/);
+  });
+
+  it('opens with the ? key only where a single key may act', () => {
+    const win = fun.slice(fun.indexOf('export function aboutWindow'));
+    expect(win).toMatch(/event\.key !== '\?' \|\| event\.ctrlKey \|\| event\.metaKey \|\| event\.altKey \|\| !shortcutsOn\(\)/);
+    expect(win).toContain("closest('input, textarea, select, [contenteditable]')");
+    expect(win).toContain("document.querySelector('dialog[open]')");
+  });
+
+  it('is described by the tool in defineSite(), and checked there', () => {
+    const base = { id: 'flag', name: 'Flagwright', url: 'https://flag.eurth.org', title: 't', description: 'd', tagline: 'g', pages: [{ href: '/', label: 'Maker' }], repo: 'r', ogAlt: 'o' };
+    expect(() => defineSite({ ...base, about: 'One paragraph.', keys: [{ keys: 'R', does: 'A random flag' }, { keys: ['Mod', 'Z'], does: 'Undo' }] })).not.toThrow();
+    expect(() => defineSite({ ...base, about: false })).not.toThrow();
+    expect(() => defineSite({ ...base, about: ['Fine.', ''] })).toThrow(/about/);
+    expect(() => defineSite({ ...base, about: /** @type {any} */ (true) })).toThrow(/about/);
+    expect(() => defineSite({ ...base, keys: /** @type {any} */ ([{ keys: 'R' }]) })).toThrow(/keys/);
+  });
+
+  it('leaves no button behind where there is no script to open it', () => {
+    const css = readFileSync(new URL('../dist/eurth.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/@media \(scripting: none\) \{\s*\[data-eu-about\] \{\s*display: none;/);
   });
 });
 

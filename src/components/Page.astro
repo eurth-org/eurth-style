@@ -3,17 +3,24 @@
 // paint), the header, the scroll line, the footer, the offline note and the page's shared behaviour. A tool
 // writes its own content into the slot and never rebuilds any of this.
 //
+// About comes with it too: a pill in the blue bar, a "?" button on the name's line and the ? key
+// open the suite's About window (AboutDialog.svelte), which says what the tool does (site.about,
+// or its description), where work is kept, the keyboard shortcuts (site.keys) and this visit's
+// switches. A tool that already brings an About of its own (Governmint: a pill linking to
+// #about in the "bar" slot) keeps it, and gets none of this; so does a site with about: false.
+//
 //   <Page site={site} title="Guide" description="…" crumbs={[{ name: 'Guide', path: '/guide/' }]}>
 //     …the page…
 //     <ThanksItem slot="thanks" icon={faCodeBranch}>Inspired by …</ThanksItem>     a line of the footer's "With thanks"
 //     <Fragment slot="inspirations">Inspired by …</Fragment>                        the older way: one line, as a sentence
 //     <Fragment slot="mark" set:html={coin} />      only for a tool with a mark of its own
-//     <a slot="bar" class="eu-barlink" href="#about">About</a>      one more pill in the blue bar
+//     <a slot="bar" class="eu-barlink" href="/news/">News</a>       one more pill in the blue bar
 //     <Actions slot="actions" client:load />                        the tool's buttons, on the name's line
 //   </Page>
 import '../../dist/eurth.css';
 import { HEAD_SCRIPT, THEME_COLOR } from '../generated.js';
-import { breadcrumbs, organization, pageTitle, webSite, type Site } from '../build.js';
+import { EURTH, breadcrumbs, findTool, githubLinksAllowed, organization, pageTitle, ref, webSite, type Site } from '../build.js';
+import AboutDialog from './AboutDialog.svelte';
 import Footer from './Footer.astro';
 import Header from './Header.astro';
 import OfflineNote from './OfflineNote.svelte';
@@ -43,6 +50,12 @@ interface Props {
 
 const { site, title, description = site.description, crumbs, jsonld = [], ogImage = '/og.png', ogAlt = site.ogAlt, noindex = false, filled = {} } = Astro.props;
 const has = (name: 'mark' | 'bar' | 'actions' | 'inspirations') => filled[name] ?? Astro.slots.has(name);
+// The suite's About, unless the tool has one of its own or wants none.
+const ownAbout = Astro.slots.has('bar') && /href=(["'])#about\1/.test(await Astro.slots.render('bar'));
+const about = site.about !== false && !ownAbout;
+const what = typeof site.about === 'string' ? [site.about] : Array.isArray(site.about) && site.about.length ? site.about : [site.description];
+const keys = (site.keys ?? []).map((key) => ({ keys: Array.isArray(key.keys) ? key.keys : [key.keys], does: key.does }));
+const kind = findTool(site.id)?.kind;
 const path = Astro.url.pathname;
 const canonical = new URL(path, site.url).href;
 const fullTitle = pageTitle(site, path, title);
@@ -86,7 +99,7 @@ const data: object[] = [organization(), webSite(site), ...(crumbs?.length ? [bre
   </head>
   <body>
     <a class="eu-skip" href="#main">Skip to the content</a>
-    <Header site={site} path={path} ownMark={has('mark')} moreBar={has('bar')} toolActions={has('actions')}>
+    <Header site={site} path={path} ownMark={has('mark')} moreBar={has('bar')} toolActions={has('actions')} about={about}>
       <slot name="mark" slot="mark" />
       <slot name="bar" slot="bar" />
       <slot name="actions" slot="actions" />
@@ -98,6 +111,20 @@ const data: object[] = [organization(), webSite(site), ...(crumbs?.length ? [bre
       <slot name="thanks" slot="thanks" />
       <slot name="inspirations" slot="inspirations" />
     </Footer>
+    {
+      about && (
+        <AboutDialog
+          client:idle
+          name={site.name}
+          what={what}
+          keys={keys}
+          makes={kind === 'tool' || (kind === undefined && site.makes !== false)}
+          sound={site.sound === true}
+          forum={ref(EURTH.forums, site.host)}
+          repo={githubLinksAllowed() ? ref(site.repo, site.host) : undefined}
+        />
+      )
+    }
     <OfflineNote client:idle name={site.name} />
     <script>
       import { startShell } from '../shell.js';

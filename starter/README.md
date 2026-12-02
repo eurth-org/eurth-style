@@ -26,7 +26,7 @@ npm run preview      # the built site with its real headers (wrangler dev)
 npm run images       # icons and the sharing image, after changing them
 ```
 
-- `eurth.config.mjs`: the tool's name, address, title and pages. Build time only.
+- `eurth.config.mjs`: the tool's name, address, title and pages, and for the About window what it does (`about`) and its keyboard shortcuts (`keys`). Build time only.
 - `src/tool/model.ts`: the tool's logic, free of the page. `src/tool/Maker.svelte`: the tool itself, inside `MakerLayout` from `@eurth/style`.
 - The layout of every page comes from `@eurth/style` (`MakerPage`, `MakerLayout`, `GuidePage`, `GlossaryPage`, `GalleryPage`), so it changes with the suite on the nightly update. No file here has layout styles of its own; keep it that way.
 - `src/pages/`: the maker, the guide, the glossary, the templates and the 404 page.

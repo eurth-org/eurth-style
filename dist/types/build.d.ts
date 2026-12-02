@@ -240,6 +240,13 @@ export function article(site: Site, { headline, path, description, updated }: {
  * @property {string} [category]   schema.org applicationCategory (default "DesignApplication").
  * @property {boolean} [sound]     The tool makes a sound somewhere: the footer then offers the sound switch.
  * @property {string} [llms]       Extra lines for llms.txt, as Markdown.
+ * @property {false | string | string[]} [about]
+ *   What the tool does, for the About window that comes with every page: a paragraph, or a few. Left out, the
+ *   description stands in. false leaves the suite's About out altogether (its pill, its "?" button and the ? key).
+ * @property {{ keys: string | string[], does: string }[]} [keys]
+ *   The tool's own keyboard shortcuts, listed in About: `{ keys: 'R', does: 'A random flag' }`, or several keys
+ *   pressed together, `{ keys: ['Mod', 'Z'], does: 'Undo' }` ("Mod" is shown as Ctrl, or ⌘ on an Apple device).
+ * @property {boolean} [makes]     false for a site that makes nothing to keep (documentation): About then says nothing of links.
  * @property {boolean} [scrollLine] false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
  */
 /** From this moment pages may link to GitHub; before it, none does. */
@@ -421,6 +428,23 @@ export type Site = {
      * Extra lines for llms.txt, as Markdown.
      */
     llms?: string | undefined;
+    /**
+     * What the tool does, for the About window that comes with every page: a paragraph, or a few. Left out, the
+     * description stands in. false leaves the suite's About out altogether (its pill, its "?" button and the ? key).
+     */
+    about?: string | false | string[] | undefined;
+    /**
+     * The tool's own keyboard shortcuts, listed in About: `{ keys: 'R', does: 'A random flag' }`, or several keys
+     * pressed together, `{ keys: ['Mod', 'Z'], does: 'Undo' }` ("Mod" is shown as Ctrl, or ⌘ on an Apple device).
+     */
+    keys?: {
+        keys: string | string[];
+        does: string;
+    }[] | undefined;
+    /**
+     * false for a site that makes nothing to keep (documentation): About then says nothing of links.
+     */
+    makes?: boolean | undefined;
     /**
      * false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
      */

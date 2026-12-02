@@ -21,4 +21,13 @@ export const site = defineSite({
   ],
   repo: 'https://github.com/eurth-org/eurth-starter',
   ogAlt: 'Starter, the smallest Eurth tool, at starter.eurth.org: the Eurth yurt beside a motto plate.',
+  // For the About window that comes with every page (the About pill, the "?" button, the ? key):
+  // what the tool does, in a paragraph or two. Left out, the description above stands in.
+  about: [
+    'Give your nation a name and a motto, and Starter sets them on a plate. Take the plate with you as a link, a picture or a profile file.',
+    'It is the smallest Eurth tool there is: the one the others are copied from.',
+  ],
+  // The tool's own keyboard shortcuts, listed in About. A handler of a single key checks
+  // shortcutsOn() from '@eurth/style' first (HANDBOOK.md, Accessibility).
+  // keys: [{ keys: 'R', does: 'A random motto' }, { keys: ['Mod', 'Z'], does: 'Undo' }],
 });

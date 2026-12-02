@@ -6,7 +6,13 @@
 //
 // The name's line stays at the top of the screen as the page scrolls (the blue bar scrolls
 // away), so the yurt and "by Eurth" are always in view; the scroll line runs along its lower
-// edge. A tool's own pinned parts stick under it: top: var(--eu-sticky-top, 0px).
+// edge. A tool's own pinned parts stick under it: top: var(--eu-sticky-top, 0px). The blue bar
+// comes back when the reader scrolls up again (src/fun.js, pinnedHeader).
+//
+// About: a pill in the blue bar and a "?" button at the right end of the name's line, so it is
+// always one click away. Both open the suite's About window (AboutDialog.svelte, placed by
+// Page), as the ? key does. A tool that brings an About of its own leaves them out (Page sees
+// to that).
 //
 // A tool with a mark of its own (Governmint's coin, Flagwright's flag) shows it in place of
 // the yurt, through the "mark" slot; the seasonal yurts then leave it alone. The "bar" slot
@@ -19,6 +25,7 @@
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import yurt from '../assets/eurth-yurt-circle.svg?raw';
 import { launchedTools, ref, type Site } from '../build.js';
+import { faCircleInfo, faCircleQuestion } from '@fortawesome/free-solid-svg-icons';
 import { lineChevronDown, lineCompass, lineEdit, lineGrid3, lineImage, lineList, type LineIcon } from '../line.js';
 import Deluminator from './Deluminator.svelte';
 import Fa from './Fa.astro';
@@ -34,8 +41,10 @@ interface Props {
   moreBar?: boolean;
   /** The "actions" slot is filled: the tool's own buttons, on the right of the name's line. */
   toolActions?: boolean;
+  /** The suite's About window is on the page: show the pill and the "?" button that open it. */
+  about?: boolean;
 }
-const { site, path, ownMark = false, moreBar = false, toolActions = false } = Astro.props;
+const { site, path, ownMark = false, moreBar = false, toolActions = false, about = false } = Astro.props;
 const launched = launchedTools();
 const tools = launched.filter((tool) => tool.kind === 'tool');
 const hub = launched.find((tool) => tool.kind === 'hub');
@@ -65,6 +74,14 @@ const everyIcon = pages.every((page) => page.icon);
         )
       }
       <div class="eu-header-actions">
+        {
+          about && (
+            <button type="button" class="eu-barlink eu-about-pill" data-eu-about aria-haspopup="dialog">
+              <Fa icon={faCircleInfo} />
+              <span class="eu-about-label">About</span>
+            </button>
+          )
+        }
         <details class="eu-menu">
           <summary class="eu-barlink">Tools <Line icon={lineChevronDown} class="eu-chevron" /></summary>
           <ul class="eu-menu-list">
@@ -112,9 +129,14 @@ const everyIcon = pages.every((page) => page.icon);
       </a>
       <span class="eu-tagline">{site.tagline}</span>
       {
-        toolActions && (
+        (toolActions || about) && (
           <div class="eu-masthead-actions">
             <slot name="actions" />
+            {about && (
+              <button type="button" class="eu-btn eu-btn--icon eu-about-help" data-eu-about aria-haspopup="dialog" aria-label={`About ${site.name} and keyboard shortcuts`} data-tip="About and shortcuts (?)">
+                <Fa icon={faCircleQuestion} />
+              </button>
+            )}
           </div>
         )
       }

@@ -1,11 +1,12 @@
 /**
  * What every page does once it has loaded, started by components/Page.astro: buttons answer
  * clicks, outside links open in new tabs, the Tools menu closes itself, line-md icons draw
- * themselves again when pointed at, the footer's hearts
+ * themselves again when pointed at, the name's line stays pinned and the blue bar comes back on
+ * the way up, About opens, the footer's hearts
  * beat, the Konami code sends an emu, the yurt dresses for the season, the browser's offer to
  * install is caught, and (in the built site) the service worker keeps a copy for offline.
  */
-import { beatHearts, clickDelights, closingMenus, emu, externalLinks, konami, lineIcons, pinnedHeader, scrollLine } from './fun.js';
+import { aboutWindow, beatHearts, clickDelights, closingMenus, emu, externalLinks, konami, lineIcons, pinnedHeader, scrollLine } from './fun.js';
 import { watchInstall } from './install.js';
 import { seasonalYurt } from './seasonal.js';
 
@@ -18,6 +19,7 @@ export function startShell({ serviceWorker = false } = {}) {
   closingMenus();
   lineIcons();
   pinnedHeader();
+  aboutWindow();
   scrollLine();
   watchInstall();
   const footer = document.querySelector('.eu-footer');

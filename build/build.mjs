@@ -70,7 +70,7 @@ ${readdirSync(new URL('src/css', root))
 // closes and is never written to disk. Kept tiny and free of anything a 2015 browser lacks.
 const light = resolveColors(tokens, 'light').surface;
 const dark = resolveColors(tokens, 'dark').surface;
-const head = `(function(){var d=document.documentElement,m=/^eurth:1:([ald]):([01]):([a0])$/.exec(window.name||''),t=m?m[1]:'a',k=t==='d'||(t==='a'&&matchMedia('(prefers-color-scheme: dark)').matches);d.dataset.theme=k?'dark':'light';if(m&&m[3]==='0')d.dataset.motion='still';var c=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<c.length;i++)c[i].setAttribute('content',k?'${dark}':'${light}');})();`;
+const head = `(function(){var d=document.documentElement,m=/^eurth:1:([ald]):([01]):([a0])(?::0)?$/.exec(window.name||''),t=m?m[1]:'a',k=t==='d'||(t==='a'&&matchMedia('(prefers-color-scheme: dark)').matches);d.dataset.theme=k?'dark':'light';if(m&&m[3]==='0')d.dataset.motion='still';var c=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<c.length;i++)c[i].setAttribute('content',k?'${dark}':'${light}');})();`;
 
 const generated = `// Built from tokens.json by build/build.mjs. Don't edit.
 

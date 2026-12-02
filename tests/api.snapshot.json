@@ -30,6 +30,7 @@
       "TEXT",
       "THEME_COLOR",
       "VERSION",
+      "aboutWindow",
       "beatHearts",
       "calm",
       "canShare",
@@ -62,8 +63,10 @@
       "onInstallChange",
       "onIos",
       "onPrefs",
+      "openAbout",
       "paperPlane",
       "pictureFilename",
+      "pinnedHeader",
       "playTones",
       "ref",
       "resolveColors",
@@ -73,6 +76,7 @@
       "setPrefs",
       "shareSheet",
       "shareTargets",
+      "shortcutsOn",
       "soundOn",
       "startShell",
       "stateFromLocation",
@@ -1367,6 +1371,15 @@
     ]
   },
   "components": {
+    "AboutDialog.svelte": [
+      "forum",
+      "keys",
+      "makes",
+      "name",
+      "repo",
+      "sound",
+      "what"
+    ],
     "Art.astro": [
       "art"
     ],
@@ -1450,6 +1463,7 @@
       "updated"
     ],
     "Header.astro": [
+      "about",
       "moreBar",
       "ownMark",
       "path",
@@ -1593,6 +1607,7 @@
     ]
   },
   "classes": [
+    "eu-about-label",
     "eu-article",
     "eu-bar",
     "eu-barlink",
@@ -1632,6 +1647,7 @@
     "eu-footer-nav",
     "eu-footer-text",
     "eu-gallery",
+    "eu-gliding",
     "eu-header",
     "eu-header-actions",
     "eu-heart",
@@ -1744,6 +1760,7 @@
     "--charcoal",
     "--danger",
     "--danger-text",
+    "--eu-name-height",
     "--eu-sticky-top",
     "--eu-topbar-height",
     "--eurth-blue",
@@ -1816,6 +1833,7 @@
   ],
   "attributes": [
     "data-click",
+    "data-eu-about",
     "data-motion",
     "data-theme",
     "data-tip",
