@@ -406,6 +406,8 @@ describe('About, on every page', () => {
     expect(about).toContain('id="eu-about"');
     expect(about).toContain('aria-labelledby="eu-about-title"');
     for (const pref of ['shortcuts', 'sound', 'motion']) expect(about).toContain(`setPrefs({ ${pref}: !prefs.${pref} })`);
+    // Two shortcuts may do the same thing (Flagwright: two ways to redo), so rows aren't told apart by their words.
+    expect(about).toContain('{#each every as shortcut, row (row)}');
     // The suite's own keys are always listed, after the tool's.
     expect(about).toMatch(/\[\.\.\.keys, \{ keys: \['\?'\], does: 'This window' \}, \{ keys: \['Esc'\]/);
   });
