@@ -99,7 +99,7 @@
       <section aria-labelledby="eu-about-keys">
         <h3 id="eu-about-keys"><Icon icon={faKeyboard} /> Keyboard</h3>
         <dl>
-          {#each every as shortcut (shortcut.does)}
+          {#each every as shortcut, row (row)}
             <div>
               <dt>
                 {#each shortcut.keys as key, i (i)}
