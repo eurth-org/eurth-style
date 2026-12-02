@@ -14,6 +14,17 @@
 # door has opened and now belongs in the menus), it deploys. If the packages moved, it commits
 # the new package-lock.json. A tool whose own door hasn't opened is never deployed.
 #
+# A live site only takes new packages that pass in a real browser: before deploying them the run
+# does what every push to main does, the accessibility checks (eurth-axe) and the smoke test
+# (eurth-smoke). If either fails, the new packages are put back: the site is rebuilt with the
+# ones it had and is deployed only if that still differs from what is live (another tool's door
+# has opened), the lockfile is left alone, and the run ends red. The tool's repository gets an
+# issue saying what failed, if its nightly.yml lets this run write one:
+#
+#       permissions: { contents: write, issues: write }
+#
+# Without that the red run is the only notice. Next night it tries again.
+#
 # No tokens pass between repositories: each tool pulls, nothing pushes.
 #
 # ahead: true is for the hub. It builds for the coming midnight in Brussels, waits for it and
@@ -38,8 +49,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     concurrency: deploy
-    permissions:
-      contents: write
+    # No permissions of its own: it has what the tool's nightly.yml grants. That is contents: write
+    # (to keep the update) and, where the tool grants it, issues: write (to say an update was held
+    # back). Asking for issues: write here would stop the run in every tool that doesn't grant it.
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
@@ -86,22 +98,82 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
           rm -f live-sw.js
+      - name: New packages pass in a real browser before a live site takes them
+        id: browser
+        if: steps.update.outputs.changed == 'true' && steps.state.outputs.deploy == 'true'
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/browser-checks.log"
+          : > "$log"
+          if npx --no-install eurth-axe dist 2>&1 | tee -a "$log" && npx --no-install eurth-smoke 2>&1 | tee -a "$log"; then
+            echo "held=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "held=true" >> "$GITHUB_OUTPUT"
+          echo "::error::The new @eurth packages failed in a real browser, so the site keeps the ones it has."
+          git diff --unified=0 -- package-lock.json | grep -E '^[-+] +"(version|resolved)"' | head -n 20 > "$RUNNER_TEMP/packages.diff" || true
+          # Back to the packages the site has, and the same question again: is there anything new
+          # to deploy without them (another tool's door, for the menus)?
+          git checkout -- package.json package-lock.json
+          npm ci
+          npm run build
+          site=$(sed -n 's#^Sitemap: \(https://[^/]*\)/.*#\1#p' dist/robots.txt)
+          if curl -fsS --max-time 20 "$site/sw.js" -o live-sw.js && cmp -s live-sw.js dist/sw.js; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f live-sw.js
       - name: Wait for midnight
-        if: inputs.ahead && steps.state.outputs.deploy == 'true'
+        if: inputs.ahead && steps.state.outputs.deploy == 'true' && steps.browser.outputs.deploy != 'false'
         run: |
           wait=$(( $(date -u -d "$EURTH_BUILD_TIME" +%s) - $(date -u +%s) ))
           if [ "$wait" -gt 7200 ]; then echo "::error::Midnight in Brussels is more than two hours away: run this later."; exit 1; fi
           if [ "$wait" -gt 0 ]; then sleep "$wait"; fi
       - name: Deploy
-        if: steps.state.outputs.deploy == 'true' && env.CLOUDFLARE_API_TOKEN != ''
+        if: steps.state.outputs.deploy == 'true' && steps.browser.outputs.deploy != 'false' && env.CLOUDFLARE_API_TOKEN != ''
         run: npx wrangler deploy
       - name: Skip without a token
-        if: steps.state.outputs.deploy == 'true' && env.CLOUDFLARE_API_TOKEN == ''
+        if: steps.state.outputs.deploy == 'true' && steps.browser.outputs.deploy != 'false' && env.CLOUDFLARE_API_TOKEN == ''
         run: echo "::warning::No CLOUDFLARE_API_TOKEN secret, so nothing was deployed."
       - name: Keep the update
-        if: steps.update.outputs.changed == 'true'
+        if: steps.update.outputs.changed == 'true' && steps.browser.outputs.held != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Update @eurth packages within version 1" -- package.json package-lock.json
           git push
+      # The update was held back: say so where the tool's own chat will find it, then end red.
+      - name: Open an issue about the update that was held back
+        if: steps.browser.outputs.held == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The nightly update is held back: the new @eurth packages fail in a real browser"
+          {
+            echo "Last night's update of the @eurth packages was not taken: with them, the accessibility checks or the smoke test fail. The live site keeps the packages it had, and the lockfile is unchanged. The nightly run tries again every night."
+            echo
+            echo "What would have changed:"
+            echo
+            echo '```diff'
+            cat "$RUNNER_TEMP/packages.diff"
+            echo '```'
+            echo
+            echo "What failed (the end of the log; the whole of it is in [the run]($RUN_URL)):"
+            echo
+            echo '```text'
+            sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/browser-checks.log" | grep -vE '^ok ' | tail -n 40
+            echo '```'
+            echo
+            echo "To see it yourself: \`npm update @eurth/style @eurth/profile && npm run build && npm run axe && npm run smoke\`. If the tool is at fault (the message usually names the part), fix it here and push; if the package is, say so in eurth-org/eurth-style. Close this once a nightly run is green again."
+          } > "$RUNNER_TEMP/issue.md"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$RUNNER_TEMP/issue.md" || echo "::warning::Could not add to issue #$number."
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/issue.md" || echo "::warning::No issue opened: this tool's nightly.yml doesn't grant issues: write. The log above says what failed."
+          fi
+      - name: End red when the update was held back
+        if: steps.browser.outputs.held == 'true'
+        run: exit 1

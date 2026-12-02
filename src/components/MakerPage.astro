@@ -1,0 +1,89 @@
+---
+// The start page of a tool: its opening words, the maker itself, then what newcomers and search
+// engines both want: how it works and answers to the usual questions. It writes the structured
+// data for both (WebApplication, FAQPage). A tool gives the words and the maker; the arrangement
+// is the suite's, so it changes for every tool at once.
+//
+//   <MakerPage site={site} heading="A motto plate for your nation" lead="Name your nation…"
+//     features={['Motto plates', 'SVG and PNG downloads']} faq={[{ q: 'Is it free?', a: 'Yes.' }]}>
+//     <Fragment slot="mark" set:html={mark} />
+//     <Maker client:load siteName={site.name} siteUrl={site.url} />
+//     <ol slot="how"><li>Type your nation's name…</li></ol>
+//   </MakerPage>
+//
+// It is Page with the layout written for you: the slots Page takes (mark, bar, actions, thanks,
+// inspirations, head) pass straight through.
+import { faqPage, webApplication, type Site } from '../build.js';
+import Page from './Page.astro';
+
+interface Props {
+  /** The tool's own facts, from defineSite() in eurth.config.mjs. */
+  site: Site & { host: string };
+  /** The page's one headline: what the visitor can make here. */
+  heading: string;
+  /** A sentence or two under it. For links or emphasis, use the "lead" slot instead. */
+  lead?: string;
+  /** The small line above the headline. Default: "<Name>, by Eurth". */
+  kicker?: string;
+  /** What the tool can do, for search engines: ['Motto plates', 'SVG and PNG downloads']. */
+  features?: string[];
+  /** The usual questions and their answers; shown under "Questions" and given to search engines. */
+  faq?: { q: string; a: string }[];
+  /** The heading over the "how" slot. */
+  howHeading?: string;
+  /** This page's sharing image, 1200 by 630 PNG, and what it shows. Defaults: /og.png and site.ogAlt. */
+  ogImage?: string;
+  ogAlt?: string;
+  /** More structured data, beside what this layout writes itself. */
+  jsonld?: object[];
+}
+const { site, heading, lead, kicker = `${site.name}, by Eurth`, features, faq = [], howHeading = 'How it works', ogImage, ogAlt, jsonld = [] } = Astro.props;
+const filled = { mark: Astro.slots.has('mark'), bar: Astro.slots.has('bar'), actions: Astro.slots.has('actions'), inspirations: Astro.slots.has('inspirations') };
+const data = [webApplication(site, features ? { featureList: features } : {}), ...(faq.length ? [faqPage(faq)] : []), ...jsonld];
+const words = Astro.slots.has('how') || faq.length > 0 || Astro.slots.has('more');
+---
+
+<Page site={site} jsonld={data} ogImage={ogImage} ogAlt={ogAlt} filled={filled}>
+    <slot name="mark" slot="mark" />
+    <slot name="bar" slot="bar" />
+    <slot name="actions" slot="actions" />
+    <slot name="thanks" slot="thanks" />
+    <slot name="inspirations" slot="inspirations" />
+    <slot name="head" slot="head" />
+  <div class="eu-stack">
+    <header class="eu-intro">
+      <p class="eu-kicker">{kicker}</p>
+      <h1>{heading}</h1>
+      {(lead || Astro.slots.has('lead')) && <p class="eu-lead">{lead}<slot name="lead" /></p>}
+    </header>
+
+    <slot />
+
+    {
+      words && (
+        <section class="eu-prose">
+          {Astro.slots.has('how') && (
+            <>
+              <h2>{howHeading}</h2>
+              <slot name="how" />
+            </>
+          )}
+          {faq.length > 0 && (
+            <>
+              <h2>Questions</h2>
+              <dl>
+                {faq.map((item) => (
+                  <>
+                    <dt>{item.q}</dt>
+                    <dd>{item.a}</dd>
+                  </>
+                ))}
+              </dl>
+            </>
+          )}
+          <slot name="more" />
+        </section>
+      )
+    }
+  </div>
+</Page>

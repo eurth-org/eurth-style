@@ -5,7 +5,7 @@
  * motion; sound plays only once the visitor has switched it on (src/prefs.js).
  */
 import { faPaperPlane } from '@fortawesome/free-solid-svg-icons';
-import { calm, soundOn } from './prefs.js';
+import { calm, shortcutsOn, soundOn } from './prefs.js';
 
 /**
  * A short note that slides up from the bottom of the screen, read out by screen readers.
@@ -275,29 +275,54 @@ export function lineIcons() {
   for (const icon of document.querySelectorAll('.eu-line')) watcher.observe(icon);
 }
 
+/** Keys that scroll the page when nothing else wants them. */
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+
 /**
  * The pinned header (.eu-header): the stylesheet pins it one blue bar's height above the screen,
  * so the name's line stays in view. This measures the blue bar and the name's line and keeps
- * --eu-topbar-height and --eu-sticky-top on the root true to them, whatever wraps: the second
- * is where a tool's own pinned parts stop. Until this has run the stylesheet's own values stand,
- * which are right while neither line wraps; without script nothing is pinned (the stylesheet
- * sees to that), because nothing could measure. The shell installs this once for the whole page.
+ * --eu-topbar-height, --eu-name-height and --eu-sticky-top on the root true to them, whatever
+ * wraps: the last is how much of the screen's top the header covers, where a tool's own pinned
+ * parts stop. Until this has run the stylesheet's own values stand, which are right while
+ * neither line wraps; without script nothing is pinned (the stylesheet sees to that), because
+ * nothing could measure.
+ *
+ * The blue bar comes back when the reader scrolls up, and leaves again when they scroll down:
+ * the pages, About, the Tools menu and the Deluminator are a flick away anywhere on the page.
+ * --eu-sticky-top grows by the bar's height while it shows (the stylesheet glides it), so a
+ * tool's own pinned parts move down with it and are never covered. Only the reader's own
+ * scrolling brings the bar back (wheel, touch, the scroll keys, the scrollbar): a jump the
+ * page makes itself, to an earlier section say, lands where it aimed, with nothing sliding in
+ * over it. Keyboard focus in the bar brings it back too, so focus is never out of sight. The
+ * bar stays away where it and the name's line together would cover more than half the screen.
+ * The shell installs this once for the whole page.
  */
 export function pinnedHeader() {
   const header = document.querySelector('.eu-header');
   const bar = header?.querySelector('.eu-topbar');
   if (!(header instanceof HTMLElement) || !(bar instanceof HTMLElement) || typeof ResizeObserver === 'undefined') return;
   const root = document.documentElement;
+  let top = 0;
+  let line = 0;
+  let pinned = false;
+  let shown = false;
   let was = '';
-  const measure = () => {
-    const pinned = getComputedStyle(header).position === 'sticky';
-    const top = bar.getBoundingClientRect().height;
-    const line = pinned ? header.getBoundingClientRect().height - top : 0;
-    const now = `${top.toFixed(2)} ${line.toFixed(2)}`;
+  const apply = () => {
+    const covers = pinned ? line + (shown ? top : 0) : 0;
+    const now = `${top.toFixed(2)} ${line.toFixed(2)} ${covers.toFixed(2)}`;
     if (now === was) return;
     was = now;
     root.style.setProperty('--eu-topbar-height', `${top.toFixed(2)}px`);
-    root.style.setProperty('--eu-sticky-top', `${line.toFixed(2)}px`);
+    root.style.setProperty('--eu-name-height', `${line.toFixed(2)}px`);
+    root.style.setProperty('--eu-sticky-top', `${covers.toFixed(2)}px`);
+    header.classList.toggle('eu-header--bar', pinned && shown);
+  };
+  const measure = () => {
+    pinned = getComputedStyle(header).position === 'sticky';
+    top = bar.getBoundingClientRect().height;
+    line = header.getBoundingClientRect().height - top;
+    if (!pinned || top + line > innerHeight / 2) shown = false;
+    apply();
   };
   const watcher = new ResizeObserver(measure);
   watcher.observe(header);
@@ -305,6 +330,125 @@ export function pinnedHeader() {
   // A screen that turns short stops pinning without the header changing size.
   addEventListener('resize', measure);
   measure();
+
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let gliding;
+  /** @param {boolean} next */
+  const show = (next) => {
+    if (next === shown || (next && (!pinned || top + line > innerHeight / 2))) return;
+    shown = next;
+    // The stylesheet glides --eu-sticky-top only while the bar comes or goes.
+    root.classList.add('eu-gliding');
+    clearTimeout(gliding);
+    gliding = setTimeout(() => root.classList.remove('eu-gliding'), 300);
+    apply();
+  };
+  // In use: the Tools menu is open, or the keyboard's focus is on one of the bar's pills.
+  const inUse = () => !!bar.querySelector('details[open], :focus-visible');
+
+  // Whose scrolling is it? The reader's, for a moment after a wheel, a touch or a scroll key,
+  // and for as long as the scrolling they started keeps going (a flick on a phone glides on).
+  let readerUntil = 0;
+  let dragging = false;
+  /** @param {number} ms */
+  const reader = (ms) => {
+    readerUntil = Math.max(readerUntil, performance.now() + ms);
+  };
+  addEventListener('wheel', () => reader(400), { passive: true });
+  addEventListener('touchmove', () => reader(1200), { passive: true });
+  addEventListener('keydown', (event) => {
+    if (!SCROLL_KEYS.has(event.key) || event.ctrlKey || event.metaKey || event.altKey) return;
+    // A key pressed on a button, a field or a slider is that control's, not the page's.
+    if (event.target instanceof Element && event.target.closest('a, button, summary, input, textarea, select, [contenteditable], [tabindex], [role]')) return;
+    reader(400);
+  });
+  // The scrollbar: pressed to the right of the page itself.
+  addEventListener('mousedown', (event) => (dragging = event.clientX >= root.clientWidth), { passive: true });
+  addEventListener('mouseup', () => (dragging = false), { passive: true });
+
+  let last = Math.max(0, scrollY);
+  let up = 0;
+  let down = 0;
+  let waiting = false;
+  const follow = () => {
+    waiting = false;
+    // Held inside the page's own range, so a phone's bounce at either end counts for nothing.
+    const y = Math.min(Math.max(0, scrollY), Math.max(0, root.scrollHeight - innerHeight));
+    const moved = y - last;
+    last = y;
+    if (!moved) return;
+    const now = performance.now();
+    const byReader = dragging || now < readerUntil;
+    if (byReader) reader(160);
+    if (moved > 0) {
+      up = 0;
+      down += moved;
+      if (down > 8 && !inUse()) show(false);
+    } else {
+      down = 0;
+      up = byReader ? up - moved : 0;
+      if (up > 24) show(true);
+    }
+  };
+  addEventListener(
+    'scroll',
+    () => {
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(follow);
+    },
+    { passive: true },
+  );
+  bar.addEventListener('focusin', () => {
+    if (bar.querySelector(':focus-visible')) show(true);
+  });
+}
+
+/**
+ * Opens the suite's About window (components/AboutDialog.svelte), if the page has one and it
+ * isn't open already. For a tool that wants to point at it from a place of its own.
+ * @returns {boolean} whether it opened
+ */
+export function openAbout() {
+  const about = document.getElementById('eu-about');
+  if (!(about instanceof HTMLDialogElement) || about.open) return false;
+  about.showModal();
+  return true;
+}
+
+/**
+ * About: anything marked data-eu-about opens the suite's About window (the pill in the blue
+ * bar, the "?" button on the name's line), and so does the ? key, unless the visitor is typing,
+ * another window is open, or single-key shortcuts are switched off (WCAG 2.1.4). A click beside
+ * the window closes it, like its Close button and Escape. A page without the window (a tool
+ * with an About of its own) gets none of this. The shell installs it once for the whole page.
+ */
+export function aboutWindow() {
+  const about = document.getElementById('eu-about');
+  if (!(about instanceof HTMLDialogElement)) return;
+  // The command key as this device writes it.
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+    for (const key of about.querySelectorAll('kbd[data-eu-mod]')) key.textContent = '⌘';
+  }
+  /** @type {EventTarget | null} */
+  let pressed = null;
+  document.addEventListener('pointerdown', (event) => (pressed = event.target), { passive: true });
+  document.addEventListener('click', (event) => {
+    const at = event.target instanceof Element ? event.target : null;
+    if (at?.closest('[data-eu-about]')) {
+      event.preventDefault();
+      openAbout();
+    } else if (at?.closest('[data-eu-about-close]') || (at === about && pressed === about)) {
+      about.close();
+    }
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== '?' || event.ctrlKey || event.metaKey || event.altKey || !shortcutsOn()) return;
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    openAbout();
+  });
 }
 
 /**

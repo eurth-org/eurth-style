@@ -22,6 +22,63 @@ import catalogue from '../tools.json' with { type: 'json' };
  */
 
 /**
+ * A picture for a page layout (GlossaryPage, GalleryPage): a file or data address with its
+ * description, or SVG the tool drew itself.
+ * @typedef {{ src: string, alt: string, width?: number, height?: number } | { svg: string, alt?: string }} PageArt
+ */
+
+/**
+ * A term of a glossary (GlossaryPage).
+ * @typedef {object} GlossaryTerm
+ * @property {string} term          The word: "Gravitas".
+ * @property {string} definition    What it means, in a sentence or two.
+ * @property {string} [id]          Its id on the page, to link to; made from the term if left out.
+ * @property {string | string[]} [also]  Other names for the same thing.
+ * @property {string[]} [see]       Ids of related terms on the same page.
+ * @property {PageArt} [art]        A small picture, where one helps.
+ */
+
+/**
+ * A group of a glossary's terms, under a heading of its own.
+ * @typedef {{ title: string, id?: string, intro?: string, terms: GlossaryTerm[] }} GlossaryGroup
+ */
+
+/**
+ * A tile of a gallery (GalleryPage): a template, an example, a preset.
+ * @typedef {object} GalleryItem
+ * @property {string} name          Its name: "A calm republic".
+ * @property {string} href          Where it opens: the maker with this design in its link.
+ * @property {string} [note]        A line about it.
+ * @property {string} [id]          Its id on the page.
+ * @property {PageArt} [art]        Its picture.
+ */
+
+/**
+ * A group of a gallery's tiles, under a heading of its own.
+ * @typedef {{ title: string, id?: string, intro?: string, items: GalleryItem[] }} GalleryGroup
+ */
+
+/**
+ * What a written page ends with: one thing to do next. false leaves it out.
+ * @typedef {false | { title?: string, text?: string, href?: string, label?: string }} PageNext
+ */
+
+/**
+ * An id for a place on a page, from its words: "Grand style" becomes "grand-style".
+ * @param {string} words
+ */
+export function pageId(words) {
+  return (
+    words
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'item'
+  );
+}
+
+/**
  * @typedef {object} Site
  * @property {string} id           The tool's id in tools.json ('flag'); for a site that isn't a tool, its subdomain.
  * @property {string} name         Title Case: "Flagwright".
@@ -36,6 +93,13 @@ import catalogue from '../tools.json' with { type: 'json' };
  * @property {string} [category]   schema.org applicationCategory (default "DesignApplication").
  * @property {boolean} [sound]     The tool makes a sound somewhere: the footer then offers the sound switch.
  * @property {string} [llms]       Extra lines for llms.txt, as Markdown.
+ * @property {false | string | string[]} [about]
+ *   What the tool does, for the About window that comes with every page: a paragraph, or a few. Left out, the
+ *   description stands in. false leaves the suite's About out altogether (its pill, its "?" button and the ? key).
+ * @property {{ keys: string | string[], does: string }[]} [keys]
+ *   The tool's own keyboard shortcuts, listed in About: `{ keys: 'R', does: 'A random flag' }`, or several keys
+ *   pressed together, `{ keys: ['Mod', 'Z'], does: 'Undo' }` ("Mod" is shown as Ctrl, or ⌘ on an Apple device).
+ * @property {boolean} [makes]     false for a site that makes nothing to keep (documentation): About then says nothing of links.
  * @property {boolean} [scrollLine] false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
  */
 
@@ -106,6 +170,11 @@ export function defineSite(site) {
     if (typeof site[key] !== 'string' || !site[key]) throw new Error(`defineSite: "${key}" is missing`);
   }
   if (!Array.isArray(site.pages) || !site.pages.length) throw new Error('defineSite: "pages" needs at least the start page');
+  const paragraphs = site.about === undefined || site.about === false ? [] : [site.about].flat();
+  if (paragraphs.some((paragraph) => typeof paragraph !== 'string' || !paragraph)) throw new Error('defineSite: "about" is a paragraph, a list of paragraphs, or false');
+  for (const key of site.keys ?? []) {
+    if (![key?.keys].flat().every((name) => typeof name === 'string' && name) || typeof key.does !== 'string' || !key.does) throw new Error('defineSite: each of "keys" looks like { keys: \'R\', does: \'A random flag\' }');
+  }
   const url = new URL(site.url);
   if (url.protocol !== 'https:' || url.pathname !== '/' || site.url.endsWith('/')) throw new Error(`defineSite: "url" should look like https://flag.eurth.org, not ${site.url}`);
   return { ...site, host: url.host };

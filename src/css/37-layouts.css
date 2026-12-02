@@ -1,0 +1,131 @@
+/* Whole layouts, so a tool writes none of its own: the maker (components/MakerLayout.svelte)
+   and the pages around it (MakerPage, GuidePage, GlossaryPage, GalleryPage). A change made here
+   reaches every tool on its next nightly update; a layout a tool wrote itself never would. */
+
+/* The maker: its toolbar across the top, then the settings beside the result, then what leaves
+   (Save & share, Export) side by side under both.
+     --eu-maker-result   how wide the result is beside the settings: 1.4fr unless the tool says */
+.eu-maker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.eu-maker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.eu-maker-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--eu-maker-result, 1.4fr));
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.eu-maker-settings,
+.eu-maker-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* A result that leads: a wide picture on the left, the settings beside it on the right. */
+.eu-maker--result-left .eu-maker-columns {
+  grid-template-columns: minmax(0, var(--eu-maker-result, 1.4fr)) minmax(0, 1fr);
+}
+
+.eu-maker--result-left .eu-maker-result {
+  order: -1;
+}
+
+/* No settings column at all: a result on its own, the page's full width. */
+.eu-maker--single .eu-maker-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The result stays beside the settings while they scroll by, under the pinned name's line. */
+.eu-maker--pin .eu-maker-result {
+  position: sticky;
+  top: calc(var(--eu-sticky-top, 0px) + var(--space-4));
+}
+
+/* What leaves: two cards side by side; one alone takes the row. */
+.eu-maker-after {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.eu-maker-after > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* A picture the tool made, filling the result's width. */
+.eu-maker-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+/* A group of options inside a section: a fieldset without its frame. */
+.eu-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The start page around the maker: its opening words, the maker, then how it works. */
+.eu-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A glossary in groups: each group its heading, a line about it, and its terms. */
+.eu-termgroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.eu-termgroup + .eu-termgroup {
+  margin-top: var(--space-8);
+}
+
+.eu-term-also {
+  color: var(--ink-muted);
+  font: var(--type-body-sm);
+}
+
+@media (max-width: 900px) {
+  .eu-maker-columns,
+  .eu-maker--result-left .eu-maker-columns,
+  .eu-maker-after {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On a phone the result comes first: it is what the visitor came for. A tool whose settings
+     must be read first (a form to fill in before there is anything to show) says so. */
+  .eu-maker-result {
+    order: -1;
+  }
+
+  .eu-maker--settings-first .eu-maker-result {
+    order: 0;
+  }
+
+  .eu-maker--pin .eu-maker-result {
+    position: static;
+  }
+}

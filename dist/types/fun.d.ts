@@ -77,12 +77,37 @@ export function lineIcons(): void;
 /**
  * The pinned header (.eu-header): the stylesheet pins it one blue bar's height above the screen,
  * so the name's line stays in view. This measures the blue bar and the name's line and keeps
- * --eu-topbar-height and --eu-sticky-top on the root true to them, whatever wraps: the second
- * is where a tool's own pinned parts stop. Until this has run the stylesheet's own values stand,
- * which are right while neither line wraps; without script nothing is pinned (the stylesheet
- * sees to that), because nothing could measure. The shell installs this once for the whole page.
+ * --eu-topbar-height, --eu-name-height and --eu-sticky-top on the root true to them, whatever
+ * wraps: the last is how much of the screen's top the header covers, where a tool's own pinned
+ * parts stop. Until this has run the stylesheet's own values stand, which are right while
+ * neither line wraps; without script nothing is pinned (the stylesheet sees to that), because
+ * nothing could measure.
+ *
+ * The blue bar comes back when the reader scrolls up, and leaves again when they scroll down:
+ * the pages, About, the Tools menu and the Deluminator are a flick away anywhere on the page.
+ * --eu-sticky-top grows by the bar's height while it shows (the stylesheet glides it), so a
+ * tool's own pinned parts move down with it and are never covered. Only the reader's own
+ * scrolling brings the bar back (wheel, touch, the scroll keys, the scrollbar): a jump the
+ * page makes itself, to an earlier section say, lands where it aimed, with nothing sliding in
+ * over it. Keyboard focus in the bar brings it back too, so focus is never out of sight. The
+ * bar stays away where it and the name's line together would cover more than half the screen.
+ * The shell installs this once for the whole page.
  */
 export function pinnedHeader(): void;
+/**
+ * Opens the suite's About window (components/AboutDialog.svelte), if the page has one and it
+ * isn't open already. For a tool that wants to point at it from a place of its own.
+ * @returns {boolean} whether it opened
+ */
+export function openAbout(): boolean;
+/**
+ * About: anything marked data-eu-about opens the suite's About window (the pill in the blue
+ * bar, the "?" button on the name's line), and so does the ? key, unless the visitor is typing,
+ * another window is open, or single-key shortcuts are switched off (WCAG 2.1.4). A click beside
+ * the window closes it, like its Close button and Escape. A page without the window (a tool
+ * with an About of its own) gets none of this. The shell installs it once for the whole page.
+ */
+export function aboutWindow(): void;
 /**
  * The scroll line (.eu-progress, placed by components/Header.astro): how far down the page the
  * reader is, from 0 to 1, kept in --eu-progress for the stylesheet to draw. The shell installs

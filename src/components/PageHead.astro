@@ -21,12 +21,16 @@ interface Props {
   lead?: string;
   /** The day the page was last brought up to date: YYYY-MM-DD. */
   updated?: string;
+  /** For a layout that wraps PageHead and hands its own slots on: which of them it was really given. */
+  filled?: { lead?: boolean; art?: boolean };
 }
-const { site, kicker, title, lead, updated } = Astro.props;
+const { site, kicker, title, lead, updated, filled = {} } = Astro.props;
+const hasLead = filled.lead ?? Astro.slots.has('lead');
+const hasArt = filled.art ?? Astro.slots.has('art');
 const day = updated ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${updated}T00:00:00Z`)) : '';
 ---
 
-<header class:list={['eu-pagehead', !Astro.slots.has('art') && 'eu-pagehead--plain']}>
+<header class:list={['eu-pagehead', !hasArt && 'eu-pagehead--plain']}>
   <div class="eu-pagehead-words">
     <nav aria-label="You are here">
       <ol class="eu-crumbs">
@@ -35,7 +39,7 @@ const day = updated ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 
       </ol>
     </nav>
     <h1>{title}</h1>
-    {(lead || Astro.slots.has('lead')) && <p class="eu-lead">{lead}<slot name="lead" /></p>}
+    {(lead || hasLead) && <p class="eu-lead">{lead}{hasLead && <slot name="lead" />}</p>}
     {
       (updated || Astro.slots.has('default')) && (
         <p class="eu-pagemeta">
@@ -49,5 +53,5 @@ const day = updated ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 
       )
     }
   </div>
-  {Astro.slots.has('art') && <div class="eu-pagehead-art"><slot name="art" /></div>}
+  {hasArt && <div class="eu-pagehead-art"><slot name="art" /></div>}
 </header>

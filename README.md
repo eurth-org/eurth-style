@@ -22,8 +22,10 @@ Nothing is built on install (the built files are committed) and nothing is loade
 | Import | What it is |
 | --- | --- |
 | `@eurth/style/components/Page.astro` | The layout of every page: head, header, footer, offline note. |
-| `@eurth/style/components/*.svelte` | `ShareButtons`, `ShareDialog`, `RandomButton`, `Deluminator`, `InstallButton`, `OfflineNote`, `Toast`, `VisitSwitches`, `Icon`, `Line`. |
-| `@eurth/style/components/*.astro` | For written pages: `PageHead`, `Figure`, `Note`, `Toc`. Icons in Astro files: `Fa`, `Line`. |
+| `@eurth/style/components/MakerPage.astro`, `GuidePage.astro`, `GlossaryPage.astro`, `GalleryPage.astro` | Whole pages laid out: a tool gives the words and the data, and writes no layout of its own. |
+| `@eurth/style/components/MakerLayout.svelte` | The maker laid out: toolbar, settings beside the result, what leaves. With `Section`, `Downloads`, `SaveShareCard`, `ExportCard`. |
+| `@eurth/style/components/*.svelte` | `ShareButtons`, `ShareDialog`, `AboutDialog` (placed by `Page`), `ExportPanel`, `RandomButton`, `Deluminator`, `InstallButton`, `OfflineNote`, `Toast`, `VisitSwitches`, `Icon`, `Line`. |
+| `@eurth/style/components/*.astro` | Inside written pages: `PageHead`, `Figure`, `Note`, `Toc`, `NextStep`. Icons in Astro files: `Fa`, `Line`. |
 | `@eurth/style/line` | Every line-md animated icon, by name (`lineConfirm`, `lineHeartFilled`…): a page downloads only the ones it uses. |
 | `@eurth/style` | For browser code: `toast`, `niceWatcher`, `playTones`, the link state (`encodeState`, `stateLink`…), Markdown (`markdownText`, `markdownTable`), this visit's choices (`getPrefs`, `setPrefs`), `svgToPicture`, `pictureFilename`, `download`, `contrast`, `resolveColors`. |
 | `@eurth/style/build` | Build time only: `defineSite`, `launchedTools`, `ref`, and the structured-data builders. |
@@ -33,7 +35,7 @@ Nothing is built on install (the built files are committed) and nothing is loade
 | `@eurth/style/eurth.css` | The stylesheet (`Page.astro` already includes it). |
 | `@eurth/style/tokens.json`, `tools.json` | The tokens; every tool with its launch date. |
 | `npx eurth-axe` | Accessibility checks on every built page, in both themes. |
-| `npx eurth-smoke` | The built site in real Chrome under its real headers: theme, nothing stored, the pinned name line, offline. |
+| `npx eurth-smoke` | The built site in real Chrome under its real headers: theme, nothing stored, the pinned name line, the blue bar's return, About, offline. |
 
 A picture is drawn with `svgToPicture()`, named with `pictureFilename()` and saved with `download()`. The name comes from the picture itself, because a browser that can't make WebP (Safari) gives a PNG instead without saying so:
 

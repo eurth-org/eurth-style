@@ -1,0 +1,117 @@
+---
+// A gallery: templates, examples or presets, each a tile with its picture that opens in the
+// maker. A tool gives the tiles as data (one list, or groups under headings); the arrangement
+// is the suite's, so it changes for every tool at once.
+//
+//   <GalleryPage site={site} title="Motto plate templates" description="…"
+//     items={templates.map((t) => ({ name: t.name, note: t.note, href: `/?d=${encodeState(compact(t.plate))}`,
+//       art: { src: picture(t.plate), alt: describe(t.plate) } }))}>
+//     <Fragment slot="mark" set:html={mark} />
+//     <Fragment slot="lead">Somewhere to start. Open one in the <a href="/">maker</a>.</Fragment>
+//   </GalleryPage>
+//
+// For examples: kicker="Examples" path="/examples/".
+//
+// It is Page with the layout written for you: the slots Page takes (mark, bar, actions, thanks,
+// inspirations, head) pass straight through.
+import { pageId, type GalleryGroup, type GalleryItem, type PageNext, type Site } from '../build.js';
+import { lineArrowRight } from '../line.js';
+import Art from './Art.astro';
+import Line from './Line.astro';
+import NextStep from './NextStep.astro';
+import Page from './Page.astro';
+import PageHead from './PageHead.astro';
+
+interface Props {
+  /** The tool's own facts, from defineSite() in eurth.config.mjs. */
+  site: Site & { host: string };
+  /** The page's one headline, and its title. */
+  title: string;
+  /** For search engines and link previews: unique to this page. */
+  description: string;
+  /** The tiles, in the order to show them. Or give `groups`. */
+  items?: GalleryItem[];
+  /** The tiles in groups, each under a heading of its own. */
+  groups?: GalleryGroup[];
+  /** The words at the foot of every tile. */
+  go?: string;
+  /** A sentence or two under the headline. For links or emphasis, use the "lead" slot instead. */
+  lead?: string;
+  /** One word for the kind of page; it is also the last step of the trail: "Templates", "Examples". */
+  kicker?: string;
+  /** The page's own address: "/templates/", "/examples/". */
+  path?: string;
+  /** What the page ends with: one thing to do next. false leaves it out. For words with links, use the "next" slot. */
+  next?: PageNext;
+  /** This page's sharing image, 1200 by 630 PNG, and what it shows. Defaults: /og.png and site.ogAlt. */
+  ogImage?: string;
+  ogAlt?: string;
+  /** More structured data, beside what this layout writes itself. */
+  jsonld?: object[];
+}
+const { site, title, description, items = [], groups = [], go = `Open in ${site.name}`, lead, kicker = 'Templates', path = '/templates/', next, ogImage, ogAlt, jsonld = [] } = Astro.props;
+const filled = { mark: Astro.slots.has('mark'), bar: Astro.slots.has('bar'), actions: Astro.slots.has('actions'), inspirations: Astro.slots.has('inspirations') };
+const sets = [...(items.length ? [{ title: '', id: undefined, intro: undefined, items }] : []), ...groups.map((g) => ({ ...g, id: g.id ?? pageId(g.title) }))];
+---
+
+<Page site={site} title={title} description={description} crumbs={[{ name: kicker, path }]} jsonld={jsonld} ogImage={ogImage} ogAlt={ogAlt} filled={filled}>
+    <slot name="mark" slot="mark" />
+    <slot name="bar" slot="bar" />
+    <slot name="actions" slot="actions" />
+    <slot name="thanks" slot="thanks" />
+    <slot name="inspirations" slot="inspirations" />
+    <slot name="head" slot="head" />
+  <PageHead site={site} kicker={kicker} title={title} lead={lead} filled={{ lead: Astro.slots.has('lead'), art: Astro.slots.has('art') }}>
+    <slot name="lead" slot="lead" />
+    <slot name="art" slot="art" />
+  </PageHead>
+
+  <slot name="before" />
+  {
+    sets.map((set) => {
+      const Name = set.title ? 'h3' : 'h2';
+      const list = (
+        <ul class="eu-gallery">
+          {set.items.map((item) => (
+            <li id={item.id}>
+              <a class="eu-tile" href={item.href}>
+                {item.art && (
+                  <div class="eu-tile-art">
+                    <Art art={item.art} />
+                  </div>
+                )}
+                <div class="eu-tile-words">
+                  <Name>{item.name}</Name>
+                  {item.note && <p>{item.note}</p>}
+                  <span class="eu-tile-go">
+                    {go} <Line icon={lineArrowRight} />
+                  </span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      );
+      return set.title ? (
+        <section class="eu-termgroup" aria-labelledby={`${set.id}-title`}>
+          <h2 id={`${set.id}-title`}>{set.title}</h2>
+          {set.intro && <p class="eu-muted">{set.intro}</p>}
+          {list}
+        </section>
+      ) : (
+        list
+      );
+    })
+  }
+
+  <slot name="after" />
+  {
+    Astro.slots.has('next') ? (
+      <NextStep site={site} next={next}>
+        <slot name="next" />
+      </NextStep>
+    ) : (
+      <NextStep site={site} next={next} />
+    )
+  }
+</Page>

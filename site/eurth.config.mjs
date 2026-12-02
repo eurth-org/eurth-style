@@ -17,4 +17,10 @@ export const site = defineSite({
   repo: 'https://github.com/eurth-org/eurth-style',
   ogAlt: "Style, one look for every Eurth tool, at style.eurth.org: the Eurth yurt beside a row of the suite's buttons.",
   sound: true,
+  // Documentation makes nothing to keep, so About says nothing of links.
+  makes: false,
+  about: [
+    "Style is what every Eurth worldbuilding tool is built from: the colours and type, the header and footer, the theme switch, sharing, and the rules they all keep. This site shows each part in both themes, and holds the handbook the tools are written by.",
+    'Change something here and every tool follows by itself, the same night.',
+  ],
 });

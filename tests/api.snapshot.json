@@ -30,6 +30,7 @@
       "TEXT",
       "THEME_COLOR",
       "VERSION",
+      "aboutWindow",
       "beatHearts",
       "calm",
       "canShare",
@@ -62,8 +63,10 @@
       "onInstallChange",
       "onIos",
       "onPrefs",
+      "openAbout",
       "paperPlane",
       "pictureFilename",
+      "pinnedHeader",
       "playTones",
       "ref",
       "resolveColors",
@@ -73,6 +76,7 @@
       "setPrefs",
       "shareSheet",
       "shareTargets",
+      "shortcutsOn",
       "soundOn",
       "startShell",
       "stateFromLocation",
@@ -98,6 +102,7 @@
       "hasLaunched",
       "launchedTools",
       "organization",
+      "pageId",
       "pageTitle",
       "ref",
       "unlaunchedTools",
@@ -1366,7 +1371,30 @@
     ]
   },
   "components": {
+    "AboutDialog.svelte": [
+      "forum",
+      "keys",
+      "makes",
+      "name",
+      "repo",
+      "sound",
+      "what"
+    ],
+    "Art.astro": [
+      "art"
+    ],
     "Deluminator.svelte": [],
+    "Downloads.svelte": [
+      "children",
+      "failed",
+      "items",
+      "label"
+    ],
+    "ExportCard.svelte": [
+      "children",
+      "heading",
+      "level"
+    ],
     "ExportPanel.svelte": [
       "formats",
       "name",
@@ -1390,7 +1418,52 @@
       "inspired",
       "site"
     ],
+    "GalleryPage.astro": [
+      "description",
+      "go",
+      "groups",
+      "items",
+      "jsonld",
+      "kicker",
+      "lead",
+      "next",
+      "ogAlt",
+      "ogImage",
+      "path",
+      "site",
+      "title"
+    ],
+    "GlossaryPage.astro": [
+      "art",
+      "description",
+      "groups",
+      "jsonld",
+      "kicker",
+      "lead",
+      "next",
+      "ogAlt",
+      "ogImage",
+      "path",
+      "site",
+      "terms",
+      "title"
+    ],
+    "GuidePage.astro": [
+      "description",
+      "jsonld",
+      "kicker",
+      "lead",
+      "next",
+      "ogAlt",
+      "ogImage",
+      "path",
+      "sections",
+      "site",
+      "title",
+      "updated"
+    ],
     "Header.astro": [
+      "about",
       "moreBar",
       "ownMark",
       "path",
@@ -1414,6 +1487,34 @@
       "icon",
       "label"
     ],
+    "MakerLayout.svelte": [
+      "after",
+      "children",
+      "pin",
+      "result",
+      "resultLabel",
+      "resultLeft",
+      "resultWidth",
+      "settings",
+      "settingsFirst",
+      "toolbar"
+    ],
+    "MakerPage.astro": [
+      "faq",
+      "features",
+      "heading",
+      "howHeading",
+      "jsonld",
+      "kicker",
+      "lead",
+      "ogAlt",
+      "ogImage",
+      "site"
+    ],
+    "NextStep.astro": [
+      "next",
+      "site"
+    ],
     "Note.astro": [
       "kind"
     ],
@@ -1423,6 +1524,7 @@
     "Page.astro": [
       "crumbs",
       "description",
+      "filled",
       "jsonld",
       "noindex",
       "ogAlt",
@@ -1431,6 +1533,7 @@
       "title"
     ],
     "PageHead.astro": [
+      "filled",
       "kicker",
       "lead",
       "site",
@@ -1444,6 +1547,26 @@
       "onrandom",
       "tip",
       "what"
+    ],
+    "SaveShareCard.svelte": [
+      "children",
+      "heading",
+      "help",
+      "level",
+      "note",
+      "shareHeading"
+    ],
+    "Section.svelte": [
+      "children",
+      "count",
+      "heading",
+      "help",
+      "icon",
+      "id",
+      "level",
+      "outline",
+      "step",
+      "title"
     ],
     "ShareButtons.svelte": [
       "children",
@@ -1484,6 +1607,7 @@
     ]
   },
   "classes": [
+    "eu-about-label",
     "eu-article",
     "eu-bar",
     "eu-barlink",
@@ -1523,6 +1647,7 @@
     "eu-footer-nav",
     "eu-footer-text",
     "eu-gallery",
+    "eu-gliding",
     "eu-header",
     "eu-header-actions",
     "eu-heart",
@@ -1531,6 +1656,7 @@
     "eu-icon--draw",
     "eu-input",
     "eu-input--data",
+    "eu-intro",
     "eu-join",
     "eu-kicker",
     "eu-label",
@@ -1540,6 +1666,17 @@
     "eu-line-moving",
     "eu-line-still",
     "eu-main",
+    "eu-maker",
+    "eu-maker--pin",
+    "eu-maker--result-left",
+    "eu-maker--settings-first",
+    "eu-maker--single",
+    "eu-maker-after",
+    "eu-maker-columns",
+    "eu-maker-picture",
+    "eu-maker-result",
+    "eu-maker-settings",
+    "eu-maker-toolbar",
     "eu-mark",
     "eu-masthead",
     "eu-masthead-actions",
@@ -1555,6 +1692,7 @@
     "eu-note",
     "eu-note--caution",
     "eu-offline",
+    "eu-options",
     "eu-pagehead",
     "eu-pagehead--plain",
     "eu-pagehead-art",
@@ -1574,7 +1712,9 @@
     "eu-swatch",
     "eu-tagline",
     "eu-term",
+    "eu-term-also",
     "eu-term-art",
+    "eu-termgroup",
     "eu-terms",
     "eu-textarea",
     "eu-thanks",
@@ -1620,6 +1760,7 @@
     "--charcoal",
     "--danger",
     "--danger-text",
+    "--eu-name-height",
     "--eu-sticky-top",
     "--eu-topbar-height",
     "--eurth-blue",
@@ -1692,6 +1833,7 @@
   ],
   "attributes": [
     "data-click",
+    "data-eu-about",
     "data-motion",
     "data-theme",
     "data-tip",
@@ -1714,6 +1856,7 @@
     "passport",
     "prompt",
     "rank",
+    "seal",
     "seats",
     "stats",
     "time",

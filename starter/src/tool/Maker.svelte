@@ -5,25 +5,30 @@
    *   - the state lives in the link (?d=…), read safely on arrival and kept in step after;
    *   - nothing is stored: "save" is a link, a picture or the nation's profile file;
    *   - every result has a written description;
-   *   - the result leaves in two cards, as in Governmint: "Save & share" (the share row and the
-   *     profile file) and "Export" (the result as text, Markdown first);
-   *   - the share row, Random, toasts, "Nice." and click answers come from @eurth/style;
-   *   - settings that belong together share a card, under a heading with an icon; where they
-   *     are steps to take in order, a number comes first;
+   *   - the layout is the suite's (MakerLayout): the toolbar, the settings beside the result,
+   *     and under both what leaves. This file has no <style> at all, so when the suite's
+   *     arrangement changes, this tool changes with it on the next nightly update;
+   *   - settings that belong together share a Section, under a heading with an icon; where
+   *     they are steps to take in order, a number comes first;
+   *   - the result leaves in two cards, as in Governmint: SaveShareCard (the share row and the
+   *     profile file) and ExportCard (the result as text, Markdown first);
+   *   - the share row, Random, downloads, toasts, "Nice." and click answers come from @eurth/style;
    *   - only tokens and eu- classes: no colour, font or spacing of its own.
    * The tool's own actions (Random, Start again) sit in its own toolbar, not in the header.
    */
   import { faMarkdown } from '@fortawesome/free-brands-svg-icons';
-  import { faCheck, faFeatherPointed, faFileCode, faFileExport, faRotateLeft, faScaleBalanced, faShareNodes } from '@fortawesome/free-solid-svg-icons';
+  import { faCheck, faFeatherPointed, faFileCode, faRotateLeft, faScaleBalanced } from '@fortawesome/free-solid-svg-icons';
   import { createProfile, getSection, setNation, type EurthProfile } from '@eurth/profile';
   import ProfileButtons from '@eurth/profile/ProfileButtons.svelte';
   import { download, fileSlug, niceWatcher, playTones, stateFromLocation, stateLink, stateToLocation, svgToPicture, toast } from '@eurth/style';
-  import ExportPanel, { type ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
+  import Downloads, { type DownloadItem } from '@eurth/style/components/Downloads.svelte';
+  import ExportCard from '@eurth/style/components/ExportCard.svelte';
+  import type { ExportFormat } from '@eurth/style/components/ExportPanel.svelte';
   import Icon from '@eurth/style/components/Icon.svelte';
-  import Line from '@eurth/style/components/Line.svelte';
+  import MakerLayout from '@eurth/style/components/MakerLayout.svelte';
   import RandomButton from '@eurth/style/components/RandomButton.svelte';
-  import ShareButtons from '@eurth/style/components/ShareButtons.svelte';
-  import { lineDownloadOutline } from '@eurth/style/line';
+  import SaveShareCard from '@eurth/style/components/SaveShareCard.svelte';
+  import Section from '@eurth/style/components/Section.svelte';
   import { onMount } from 'svelte';
   import { STYLES, clean, compact, defaults, describe, json, markdown, plateSvg, random, type Plate } from './model';
 
@@ -44,6 +49,13 @@
   const formats: ExportFormat[] = [
     { id: 'markdown', label: 'Markdown', icon: faMarkdown, extension: 'md', type: 'text/markdown', help: 'For a post on the Eurth forum or a wiki: the motto, and its weight as a table.', make: () => markdown(plate, link) },
     { id: 'json', label: 'JSON', icon: faFileCode, extension: 'json', type: 'application/json', help: 'For other tools and spreadsheets: the plate as data, with its link.', make: () => json(plate, link) },
+  ];
+
+  // The picture itself, to keep: beside the picture, as Governmint's charts have it.
+  const file = $derived(`${fileSlug(plate.nation, 'plate')}-motto`);
+  const downloads: DownloadItem[] = [
+    { label: 'SVG', save: () => download(svg, `${file}.svg`, 'image/svg+xml') },
+    { label: 'PNG', save: async () => download(await svgToPicture(svg, { width: 1200, height: 630 }), `${file}.png`) },
   ];
 
   // Random only asks before it rolls when there is something to lose.
@@ -94,17 +106,16 @@
   const saved = $derived(plate.nation ? setNation(profile ?? createProfile(plate.nation), plate.nation) : profile);
 </script>
 
-<div class="maker">
-  <form class="controls" onsubmit={(e) => e.preventDefault()}>
-    <div class="eu-row">
-      <RandomButton onrandom={() => (plate = random())} guard={changed} what="plate" />
-      <button type="button" class={['eu-btn', changed && 'eu-btn--risky']} data-click="spin" data-tip={changed ? 'Clears your plate' : undefined} onclick={startAgain}>
-        <Icon icon={faRotateLeft} /> Start again
-      </button>
-    </div>
+<MakerLayout pin resultLabel="Your plate">
+  {#snippet toolbar()}
+    <RandomButton onrandom={() => (plate = random())} guard={changed} what="plate" />
+    <button type="button" class={['eu-btn', changed && 'eu-btn--risky']} data-click="spin" data-tip={changed ? 'Clears your plate' : undefined} onclick={startAgain}>
+      <Icon icon={faRotateLeft} /> Start again
+    </button>
+  {/snippet}
 
-    <section class="eu-card" aria-labelledby="words-title">
-      <h2 class="eu-card-title" id="words-title"><span class="eu-step">1</span><Icon icon={faFeatherPointed} /> The words</h2>
+  {#snippet settings()}
+    <Section title="The words" icon={faFeatherPointed} step={1}>
       <label class="eu-field">
         <span class="eu-label">Nation</span>
         <input class="eu-input" bind:value={plate.nation} maxlength="60" autocomplete="off" placeholder="Your nation" />
@@ -115,18 +126,15 @@
         <input class="eu-input" bind:value={plate.motto} maxlength="80" autocomplete="off" aria-describedby="motto-help" />
         <span class="eu-help" id="motto-help">Up to 80 characters. Short ones read best.</span>
       </label>
-    </section>
+    </Section>
 
-    <section class="eu-card" aria-labelledby="weight-title">
-      <h2 class="eu-card-title" id="weight-title"><span class="eu-step">2</span><Icon icon={faScaleBalanced} /> The weight</h2>
-      <p class="eu-help">How solemnly the motto is meant, and how grandly it is framed.</p>
-
+    <Section title="The weight" icon={faScaleBalanced} step={2} help="How solemnly the motto is meant, and how grandly it is framed.">
       <label class="eu-field">
         <span class="eu-label">Gravitas: <output class="eu-data">{plate.gravitas}</output> out of 100</span>
         <input bind:this={slider} class="eu-range" type="range" min="0" max="100" bind:value={plate.gravitas} style:--fill="{plate.gravitas}%" />
       </label>
 
-      <fieldset class="options">
+      <fieldset class="eu-options">
         <legend class="eu-label">Style</legend>
         <div class="eu-row">
           {#each STYLES as style (style.id)}
@@ -138,100 +146,32 @@
           {/each}
         </div>
       </fieldset>
-    </section>
-  </form>
+    </Section>
+  {/snippet}
 
-  <section class="result" aria-labelledby="result-title">
-    <h2 id="result-title" class="eu-visually-hidden">Your plate</h2>
-    <img class="plate" src={picture} alt={description} width="1200" height="630" />
+  {#snippet result()}
+    <img class="eu-maker-picture" src={picture} alt={description} width="1200" height="630" />
     <p class="eu-muted" aria-hidden="true">{description}</p>
+    <Downloads items={downloads} />
+  {/snippet}
 
-    <!-- The picture itself, to keep: beside the picture, as Governmint's charts have it. -->
-    <div class="eu-row">
-      <span class="eu-help">Download as</span>
-      <button type="button" class="eu-btn" data-click="bounce" onclick={() => download(svg, `${fileSlug(plate.nation, 'plate')}-motto.svg`, 'image/svg+xml')}>
-        <Line icon={lineDownloadOutline} /> SVG
-      </button>
-      <button type="button" class="eu-btn" data-click="bounce" onclick={async () => download(await svgToPicture(svg, { width: 1200, height: 630 }), `${fileSlug(plate.nation, 'plate')}-motto.png`)}>
-        <Line icon={lineDownloadOutline} /> PNG
-      </button>
-    </div>
-
-    <!-- Two cards, as in Governmint: "Save & share" keeps the result or passes it on; "Export"
-         hands it over as text, in the formats other places take. -->
-    <section class="eu-card" aria-labelledby="share-title">
-      <h3 class="eu-card-title" id="share-title"><Icon icon={faShareNodes} /> Save &amp; share</h3>
-      <ShareButtons
-        url={link}
-        {title}
-        text={`${description} Made with ${siteName}.`}
-        description={() => description}
-        markdown={() => markdown(plate, link)}
-        picture={() => svgToPicture(svg, { width: 1200, height: 630 })}
-        heading={plate.nation ? `Share ${plate.nation}` : 'Share your plate'}
-        said={{ link: 'Link copied: the plate is in it.' }}
-        oncopy={chime}
-      >
-        <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? "That file isn't a nation profile.")} />
-      </ShareButtons>
-      <p class="eu-help">
-        The link holds the whole plate, so it brings this plate back exactly. The profile file carries your nation from one Eurth tool to the next. Nothing is kept in this browser.
-      </p>
-    </section>
-
-    <section class="eu-card" aria-labelledby="export-title">
-      <h3 class="eu-card-title" id="export-title"><Icon icon={faFileExport} /> Export</h3>
-      <ExportPanel name={`${fileSlug(plate.nation, 'plate')}-motto`} {formats} oncopy={chime} />
-    </section>
-  </section>
-</div>
-
-<style>
-  .maker {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    gap: var(--space-6);
-    align-items: start;
-  }
-
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    min-width: 0;
-  }
-
-  .options {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-
-  .result {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    min-width: 0;
-  }
-
-  .plate {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-md);
-  }
-
-  @media (max-width: 800px) {
-    .maker {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* On a phone the result comes first: it is what the visitor came for. */
-    .result {
-      order: -1;
-    }
-  }
-</style>
+  <!-- Two cards, as in Governmint: "Save & share" keeps the result or passes it on; "Export"
+       hands it over as text, in the formats other places take. -->
+  {#snippet after()}
+    <SaveShareCard
+      url={link}
+      {title}
+      text={`${description} Made with ${siteName}.`}
+      description={() => description}
+      markdown={() => markdown(plate, link)}
+      picture={() => svgToPicture(svg, { width: 1200, height: 630 })}
+      shareHeading={plate.nation ? `Share ${plate.nation}` : 'Share your plate'}
+      said={{ link: 'Link copied: the plate is in it.' }}
+      oncopy={chime}
+      help="The link holds the whole plate, so it brings this plate back exactly. The profile file carries your nation from one Eurth tool to the next. Nothing is kept in this browser."
+    >
+      <ProfileButtons profile={saved} onload={loaded} onerror={(errors) => toast(errors[0]?.message ?? "That file isn't a nation profile.")} />
+    </SaveShareCard>
+    <ExportCard name={file} {formats} oncopy={chime} />
+  {/snippet}
+</MakerLayout>

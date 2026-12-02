@@ -1,0 +1,92 @@
+---
+// A guide: the subject explained well, with pictures, sources and the day it was last brought
+// up to date. The head, the text with "On this page" beside it, and what to do next; the
+// breadcrumb and the article's date go to search engines. A tool gives the text; the
+// arrangement is the suite's, so it changes for every tool at once.
+//
+//   <GuidePage site={site} title="How to write a national motto" description="…" updated="2026-11-16"
+//     lead="A motto is the shortest thing a country says about itself."
+//     sections={[{ id: 'short', label: 'Keep it short' }]}>
+//     <Fragment slot="mark" set:html={mark} />
+//     <img slot="art" src={picture} alt="…" width="1200" height="630" />
+//     <h2 id="short">Keep it short</h2>
+//     <p>…</p>
+//     <Figure caption="Four words. It fits a coin." verdict="good">…</Figure>
+//   </GuidePage>
+//
+// It is Page with the layout written for you: the slots Page takes (mark, bar, actions, thanks,
+// inspirations, head) pass straight through.
+import { article, type PageNext, type Site } from '../build.js';
+import NextStep from './NextStep.astro';
+import Page from './Page.astro';
+import PageHead from './PageHead.astro';
+import Toc from './Toc.astro';
+
+interface Props {
+  /** The tool's own facts, from defineSite() in eurth.config.mjs. */
+  site: Site & { host: string };
+  /** The page's one headline, and its title. */
+  title: string;
+  /** For search engines and link previews: unique to this page. */
+  description: string;
+  /** The day the guide was last brought up to date: YYYY-MM-DD. */
+  updated: string;
+  /** A sentence or two under the headline. For links or emphasis, use the "lead" slot instead. */
+  lead?: string;
+  /** One word for the kind of page; it is also the last step of the trail. */
+  kicker?: string;
+  /** The page's own address. */
+  path?: string;
+  /** The headings to list under "On this page": each one's id in the text and its words. */
+  sections?: { id: string; label: string }[];
+  /** What the page ends with: one thing to do next. false leaves it out. For words with links, use the "next" slot. */
+  next?: PageNext;
+  /** This page's sharing image, 1200 by 630 PNG, and what it shows. Defaults: /og.png and site.ogAlt. */
+  ogImage?: string;
+  ogAlt?: string;
+  /** More structured data, beside what this layout writes itself. */
+  jsonld?: object[];
+}
+const { site, title, description, updated, lead, kicker = 'Guide', path = '/guide/', sections = [], next, ogImage, ogAlt, jsonld = [] } = Astro.props;
+const filled = { mark: Astro.slots.has('mark'), bar: Astro.slots.has('bar'), actions: Astro.slots.has('actions'), inspirations: Astro.slots.has('inspirations') };
+---
+
+<Page
+  site={site}
+  title={title}
+  description={description}
+  crumbs={[{ name: kicker, path }]}
+  jsonld={[article(site, { headline: title, path, description, updated }), ...jsonld]}
+  ogImage={ogImage}
+  ogAlt={ogAlt}
+  filled={filled}
+>
+    <slot name="mark" slot="mark" />
+    <slot name="bar" slot="bar" />
+    <slot name="actions" slot="actions" />
+    <slot name="thanks" slot="thanks" />
+    <slot name="inspirations" slot="inspirations" />
+    <slot name="head" slot="head" />
+  <PageHead site={site} kicker={kicker} title={title} updated={updated} lead={lead} filled={{ lead: Astro.slots.has('lead'), art: Astro.slots.has('art') }}>
+    <slot name="lead" slot="lead" />
+    <slot name="art" slot="art" />
+  </PageHead>
+
+  <div class="eu-article">
+    <article class="eu-prose">
+      <slot />
+    </article>
+    {sections.length > 0 && <Toc items={sections} />}
+  </div>
+
+  <slot name="after" />
+  {
+    Astro.slots.has('next') ? (
+      <NextStep site={site} next={next}>
+        <slot name="next" />
+      </NextStep>
+    ) : (
+      <NextStep site={site} next={next} />
+    )
+  }
+</Page>
