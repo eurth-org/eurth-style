@@ -53,7 +53,8 @@ describe('tools.json and the advent calendar', () => {
     expect(names('2026-12-09T23:59:59+01:00')).not.toContain('arms');
     expect(names('2026-12-10T00:00:00+01:00')).toContain('arms');
     expect(names('2026-12-10T00:00:00+01:00')).not.toContain('seats');
-    expect(unlaunchedTools(new Date('2026-12-24T00:00:00+01:00'))).toEqual([]);
+    // Every door is open on 24 December. Seal comes after the calendar, with no door.
+    expect(unlaunchedTools(new Date('2026-12-24T00:00:00+01:00')).map((tool) => tool.id)).toEqual(['seal']);
   });
 
   it('follows EURTH_BUILD_TIME, so a launch can be built ahead of its door', () => {

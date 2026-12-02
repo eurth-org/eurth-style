@@ -21,6 +21,10 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
 
+## 1 December 2026: 1.14.0
+
+- **Seal in `tools.json`:** id `seal`, at seal.eurth.org, pitch "Signed, sealed, delivered". It comes after the advent calendar, so it has no door. Its launch is a placeholder, 31 December 2027, the same as Seal's `LAUNCH_AT`, so no site shows it. Stijn sets the real date once he has seen Seal, here and in Seal's `LAUNCH_AT` together.
+
 ## 29 November 2026: 1.13.0
 
 Stijn's question (feedback log, 38): how do all tools take every tweak made here by themselves? What the package owns already did, every night. What a tool wrote or copied itself never could. So more of each tool moves into the package, and the nightly update gets a safety net.

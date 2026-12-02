@@ -42,3 +42,4 @@ Every numbered point from the reviews, and the release that did it. The releases
 | 38 | "How can we make it so that all tools built with this style guide auto-update to the later version and include any and all tweaks we make there? That's how I'd expect a styleguide to work." | 1.13.0: layouts a tool imports instead of writing (`MakerPage`, `MakerLayout`, `GuidePage`, `GlossaryPage`, `GalleryPage` and their parts), the starter moved onto them, and a nightly update that only deploys new packages which pass in a real browser. Each tool still has to make the move once |
 | 4 | style.eurth.org deployed through CI, showing only tools that have launched | 1.0.0 |
 | 5 | Node 26 for building and in every CI workflow | 1.0.0 |
+| 39 | Seal (seal.eurth.org) in `tools.json`, with the pitch "Signed, sealed, delivered", kept out of every site until its launch date is set (Stijn, 29 November 2026). | Not yet released: added with a placeholder launch, 31 December 2027. |
