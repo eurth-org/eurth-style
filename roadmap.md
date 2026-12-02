@@ -24,6 +24,10 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
 
+## 2 December 2026: 1.15.1
+
+- **Seal launches on Boxing Day,** 26 December 2026 at midnight, Brussels time: a late present after the advent calendar, still without a door (Stijn, 2 December 2026; feedback log, 41).
+
 ## 2 December 2026: 1.15.0
 
 Stijn, with Governmint as the example (feedback log, 40): the style guide lacked an About button in the header, the "?" button on the pinned line, and a way back to the blue bar without scrolling to the top. All three are now part of the shell, so every tool gets them on its next nightly update.
