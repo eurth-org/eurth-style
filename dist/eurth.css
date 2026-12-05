@@ -1,4 +1,4 @@
-/*! @eurth/style 1.15.3 — built from tokens.json by build/build.mjs. Don't edit: change tokens.json or src/css. */
+/*! @eurth/style 1.15.4 — built from tokens.json by build/build.mjs. Don't edit: change tokens.json or src/css. */
 
 /* Tokens. Light is the default; the head script sets data-theme before the first paint, and
    without script the page follows the device. data-theme also works on any element. */
@@ -1336,7 +1336,23 @@ button.eu-barlink {
   }
 
   .eu-topbar .eu-bar {
+    position: relative;
     justify-content: space-between;
+  }
+
+  /* On a phone the bar wraps, and the Tools pill lands wherever its row puts it: often at the
+     left. A list hung from the pill's right edge then ran off the left of the screen. Here it
+     hangs from the bar instead, under it, from gutter to gutter. */
+  .eu-topbar .eu-menu {
+    position: static;
+  }
+
+  .eu-topbar .eu-menu-list {
+    top: 100%;
+    right: var(--eu-gutter, var(--space-4));
+    left: var(--eu-gutter, var(--space-4));
+    width: auto;
+    max-width: none;
   }
 
   /* On a phone the pages keep their icons and only the page you're on keeps its word. */
