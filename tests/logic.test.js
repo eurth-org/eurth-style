@@ -376,6 +376,14 @@ describe("the pinned name's line", () => {
     expect(page).not.toContain('eu-progress');
     expect(rule('.eu-progress')).toMatch(/position: absolute;[\s\S]*bottom: -1px;/);
   });
+
+  it('opens the Tools menu inside the screen on a phone, where its pill wraps to the left', () => {
+    // Hung from the pill's right edge it ran off the left of the screen: on a phone it hangs from the bar.
+    const phone = css.slice(css.lastIndexOf('@media (max-width: 720px) {\n  .eu-column'));
+    expect(phone).toMatch(/\.eu-topbar \.eu-bar \{\s*position: relative;/);
+    expect(phone).toMatch(/\.eu-topbar \.eu-menu \{\s*position: static;/);
+    expect(phone).toMatch(/\.eu-topbar \.eu-menu-list \{\s*top: 100%;\s*right: var\(--eu-gutter, var\(--space-4\)\);\s*left: var\(--eu-gutter, var\(--space-4\)\);\s*width: auto;\s*max-width: none;/);
+  });
 });
 
 describe('About, on every page', () => {

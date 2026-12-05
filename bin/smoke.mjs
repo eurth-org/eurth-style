@@ -153,6 +153,16 @@ try {
   check(await page.locator('.eu-menu-list').isVisible(), 'the Tools menu opens');
   await page.keyboard.press('Escape');
   check(!(await page.locator('.eu-menu-list').isVisible()), 'Escape closes it');
+  // Its list opens inside the screen, wherever the pill sits: on a phone the blue bar wraps and
+  // the pill is often at the left, where a list hung from its right edge ran off the screen.
+  for (const [where, width, height] of /** @type {const} */ ([['', 1280, 900], [' on a phone', 390, 844], [' on a small phone', 320, 568]])) {
+    await page.setViewportSize({ width, height });
+    await page.locator('.eu-menu summary').click();
+    const list = await page.locator('.eu-menu-list').boundingBox();
+    check(!!list && list.x >= 0 && list.x + list.width <= width, `the Tools menu opens inside the screen${where} (${list ? `${Math.round(list.x)} to ${Math.round(list.x + list.width)}px of ${width}` : 'no list'})`);
+    await page.keyboard.press('Escape');
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // The name's line stays in view, on a wide screen and on a phone (where the blue bar wraps):
   // scroll to the foot of the page, and the blue bar has left while the tool's name is still at
