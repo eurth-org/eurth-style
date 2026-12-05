@@ -24,6 +24,10 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
 
+## 5 December 2026: 1.15.3
+
+- **Seal launches today,** 5 December 2026 at midnight, Brussels time, instead of on Boxing Day (Stijn, 5 December 2026; feedback log, 42). It still has no door, and in `tools.json` it now stands where its date puts it, between the hub and Arms.
+
 ## 2 December 2026: 1.15.2
 
 - **Two shortcuts with the same words:** the About window told its rows of keys apart by what they do, so a tool listing two ways to do one thing (Flagwright: Ctrl ⇧ Z and Ctrl Y, both "Redo") would have broken the list. Rows are now told apart by their place.
