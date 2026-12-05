@@ -55,8 +55,9 @@
 }
 
 /* Tooltips for buttons: data-tip holds the text (aria-label carries it for screen readers).
-   They appear under the button at once, lined up with its right edge so they stay on screen,
-   stay while pointed at, and go with Escape (WCAG 1.4.13; src/fun.js). */
+   They appear under the button at once, lined up with its right edge, stay while pointed at,
+   and go with Escape (WCAG 1.4.13; src/fun.js). As each shows, fittingTips() turns it to the
+   side with room and sets --eu-tip-room, so on a phone it stays on the screen too. */
 [data-tip] {
   position: relative;
 }
@@ -75,7 +76,7 @@
   right: 0;
   z-index: 50;
   width: max-content;
-  max-width: min(320px, 80vw);
+  max-width: min(320px, 80vw, var(--eu-tip-room, 100vw));
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
   background: var(--ink);
@@ -88,7 +89,8 @@
   animation: eu-tip-in 0.15s ease-out;
 }
 
-/* A tooltip at the left edge of the screen lines up with its button's left edge instead. */
+/* A tooltip at the left edge of the screen lines up with its button's left edge instead (set by
+   hand, or by fittingTips() when that side has more room). */
 [data-tip-align='start']:hover::after,
 [data-tip-align='start']:focus-visible::after {
   right: auto;
