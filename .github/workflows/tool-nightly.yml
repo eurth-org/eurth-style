@@ -28,7 +28,13 @@
 # No tokens pass between repositories: each tool pulls, nothing pushes.
 #
 # ahead: true is for the hub. It builds for the coming midnight in Brussels, waits for it and
-# then deploys, so a door opens on the hub at 00:00 exactly. Schedule that one at 22:30 UTC.
+# then deploys, so a door opens on the hub at 00:00 exactly. GitHub starts scheduled runs hours
+# late, so the hub schedules that workflow every half hour through the afternoon and evening
+# (cron: '7,37 11-22 8-24 12 *'), grants it actions: write and passes its "rehearsal" and "relay"
+# inputs along, as a tool's launch.yml does. The doorkeeper (bin/door.mjs) lets the first run
+# that arrives in the last twelve hours hold the door, handing on every five hours, and lets the
+# build go forty minutes before midnight; the others step aside. A run that starts after
+# midnight belongs to the next one: the plain nightly run is the net under it.
 name: Tool nightly
 
 on:
@@ -40,12 +46,55 @@ on:
       ahead:
         type: boolean
         default: false
+      relay:
+        description: Set by the workflow itself, when one run hands the door to the next. Pass the caller's own input along.
+        type: string
+        default: ''
+      rehearsal:
+        description: Only to rehearse, "+4" for a pretend door four minutes away. Nothing is deployed. Pass the caller's own input along.
+        type: string
+        default: ''
+      style-ref:
+        description: Where the doorkeeper is read from. Only to try a change to it before a release.
+        type: string
+        default: v1
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: false
 
 jobs:
+  door:
+    name: Hold the door
+    if: inputs.ahead
+    runs-on: ubuntu-latest
+    # A run holds for five hours at most (MIDNIGHT_TIMES.hold in bin/door.mjs), then hands on.
+    timeout-minutes: 330
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+      at: ${{ steps.gate.outputs.at }}
+    steps:
+      - uses: actions/checkout@v5
+      # The doorkeeper itself, from this package: one file, no install.
+      - uses: actions/checkout@v5
+        with:
+          repository: eurth-org/eurth-style
+          ref: ${{ inputs.style-ref }}
+          path: .eurth-style
+          sparse-checkout: bin/door.mjs
+          sparse-checkout-cone-mode: false
+      - name: Is it time?
+        id: gate
+        run: node .eurth-style/bin/door.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELAY: ${{ inputs.relay }}
+          REHEARSAL: ${{ inputs.rehearsal }}
+          DOOR: midnight
+
   nightly:
+    needs: door
+    # The plain nightly run has no door to wait at; the hub's goes on the doorkeeper's word.
+    if: ${{ always() && (!inputs.ahead || needs.door.outputs.go == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     concurrency: deploy
@@ -72,7 +121,9 @@ jobs:
           if git diff --quiet -- package.json package-lock.json; then echo "changed=false" >> "$GITHUB_OUTPUT"; else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - name: Build for the coming midnight in Brussels
         if: inputs.ahead
-        run: echo "EURTH_BUILD_TIME=$(TZ=Europe/Brussels date -d 'tomorrow 00:00' +%Y-%m-%dT%H:%M:%S%:z)" >> "$GITHUB_ENV"
+        env:
+          AT: ${{ needs.door.outputs.at }}
+        run: echo "EURTH_BUILD_TIME=$(TZ=Europe/Brussels date -d "$AT" +%Y-%m-%dT%H:%M:%S%:z)" >> "$GITHUB_ENV"
       - run: npm run check
       - run: npm run build
       # The checks of what a tool has adopted (@eurth/style/testing, adoptionSuite) keep every push
