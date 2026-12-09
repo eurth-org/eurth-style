@@ -20,6 +20,12 @@
  *   - After a tool's door: go at once, unless the site is already live.
  *   - While one run holds the door, every other run steps aside. Not an error either.
  *
+ * The hub's door is every midnight, so one night's run can see to the next: told the calendar's
+ * last door (LAST), the run that lets a midnight's build go starts the holder of the midnight
+ * after it, and so on to the last. From the first door on, no night waits for GitHub's scheduler;
+ * the half-hourly schedule stays as the net under it. On 9 December 2026 GitHub started none of
+ * the hub's twenty-four runs, and door 1 was opened by hand.
+ *
  * Handing on needs the caller to grant actions: write and to pass its two inputs along (see the
  * starter's launch.yml). Without them a run still opens the door when it starts close enough to
  * it, as the single evening cron always did.
@@ -42,8 +48,14 @@ export const TIMES = Object.freeze({
   horizon: 24 * 60 * 60,
 });
 
-/** The same for the hub, whose door is every midnight in Brussels: its build refuses above two hours, and a run that comes after midnight belongs to the next one. */
-export const MIDNIGHT_TIMES = Object.freeze({ release: 40 * 60, hold: 300 * 60, horizon: 12 * 60 * 60 });
+/**
+ * The same for the hub, whose door is every midnight in Brussels: its build refuses above two
+ * hours, and a run that comes after midnight belongs to the next one. It holds from a day
+ * before, as a tool's does: a run GitHub starts in the small hours is the next midnight's holder,
+ * not one that came too early (with twelve hours, the runs of 9 December 2026 would all have
+ * been turned away had they come after midnight, and none came before it).
+ */
+export const MIDNIGHT_TIMES = Object.freeze({ release: 40 * 60, hold: 300 * 60, horizon: 24 * 60 * 60 });
 
 /** The same, for a rehearsal: a door a few minutes away, a minute at a time. */
 export const REHEARSAL_TIMES = Object.freeze({ release: 60, hold: 60, horizon: 60 * 60 });
@@ -78,6 +90,29 @@ export function nextBrusselsMidnight(now) {
 }
 
 /**
+ * The calendar's last door from the hub's "last" input, in milliseconds: a time with its offset
+ * ("2026-12-25T00:00:00+01:00"). Null when none is given; throws when it is no time.
+ * @param {string} input
+ */
+export function lastOf(input) {
+  const at = input.replace(/\s+/g, '');
+  if (at === '') return null;
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(at) || Number.isNaN(Date.parse(at))) throw new Error(`"last" is the calendar's last door, a time with its offset, not "${at}".`);
+  return Date.parse(at);
+}
+
+/**
+ * The hub's door after this one, in milliseconds: the midnight in Brussels that follows it. Null
+ * when the calendar has no later door, or no last door was given (then no run starts another night's).
+ * @param {number} door @param {number | null} last
+ */
+export function doorAfter(door, last) {
+  if (last === null) return null;
+  const next = nextBrusselsMidnight(door);
+  return next <= last ? next : null;
+}
+
+/**
  * What a run was handed: the id of the run before it and, for the hub, the door that run was holding.
  * "" is no relay. Throws on anything else. @param {string} input
  * @returns {{ before: number, door: number | null } | null}
@@ -91,7 +126,7 @@ export function relayOf(input) {
 }
 
 /**
- * @typedef {{ action: 'skip', why: 'open' | 'held' | 'early', say: string }
+ * @typedef {{ action: 'skip', why: 'open' | 'held' | 'early' | 'over', say: string }
  *   | { action: 'go', why: 'in-time' | 'late', say: string }
  *   | { action: 'hold', seconds: number, then: 'go' | 'relay', say: string }} Decision
  */
@@ -117,11 +152,13 @@ export function span(seconds) {
  * @param {boolean} facts.live  whether the site already answers at its address
  * @param {boolean} facts.held  whether another run, started before this one, is still going
  * @param {boolean} facts.relay whether this run was started by the run before it, to take the door over
+ * @param {number | null} [facts.last] for the hub: the calendar's last door, in milliseconds, when it was told one
  * @param {{ release: number, hold: number, horizon: number }} [facts.times]
  * @returns {Decision}
  */
-export function decide({ now, door, live, held, relay, times = TIMES }) {
+export function decide({ now, door, live, held, relay, last = null, times = TIMES }) {
   if (live) return { action: 'skip', why: 'open', say: 'The door is open already: the site answers at its address. Nothing to do.' };
+  if (last !== null && door > last) return { action: 'skip', why: 'over', say: "The calendar's last door has opened. Nothing to do." };
   // The run that was handed the door keeps it; anyone else steps aside for whoever came first.
   if (held && !relay) return { action: 'skip', why: 'held', say: 'Another run is already holding the door. Nothing to do.' };
   const wait = (door - now) / 1000;
@@ -250,6 +287,7 @@ async function main() {
   const midnight = (process.env.DOOR ?? 'launch') === 'midnight';
   const relay = relayOf(process.env.RELAY ?? '');
   const before = relay?.before ?? null;
+  const last = midnight ? lastOf(process.env.LAST ?? '') : null;
   const pretend = rehearsalDoor(process.env.REHEARSAL ?? '', Date.now());
   const rehearsal = pretend !== null;
   // A tool's door is in LAUNCH_AT. The hub's is the coming midnight in Brussels, fixed by the first run that holds it.
@@ -274,7 +312,7 @@ async function main() {
       return false;
     }
   };
-  let decision = decide({ now: Date.now(), door, live: await live(), held: await held(), relay: before !== null, times });
+  let decision = decide({ now: Date.now(), door, live: await live(), held: await held(), relay: before !== null, last: rehearsal ? null : last, times });
   say(decision.say);
 
   if (decision.action === 'hold') {
@@ -306,6 +344,21 @@ async function main() {
   }
 
   if (rehearsal && decision.action === 'go') say('End of the rehearsal: here the real thing builds, waits for the door and deploys.');
+  // The hub's next door: this run starts its holder before it goes off to build, so the night
+  // after this one doesn't wait for GitHub's scheduler. Tonight's door comes first: if the
+  // holder can't be started, say so and go on; the schedule is still the net under it.
+  const next = midnight && lets(decision, rehearsal) ? doorAfter(door, last) : null;
+  if (next !== null) {
+    try {
+      await github(`/actions/workflows/${workflow}/dispatches`, {
+        method: 'POST',
+        body: JSON.stringify({ ref: process.env.GITHUB_REF_NAME ?? 'main', inputs: { relay: `${me}@${new Date(next).toISOString()}`, rehearsal: '' } }),
+      });
+      say(`Started the holder of the next door, ${new Date(next).toISOString()}.`);
+    } catch (error) {
+      console.log(`::error title=The door::Couldn't start the holder of the next door (${error instanceof Error ? error.message.slice(0, 160) : error}). Tonight's door is not affected. Start tomorrow's by hand: gh workflow run ${workflow}`);
+    }
+  }
   finish(lets(decision, rehearsal));
 }
 

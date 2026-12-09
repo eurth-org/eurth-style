@@ -4,7 +4,7 @@
 // rehearsed for real; the starter's launch.yml stands in for every tool's.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MIDNIGHT_TIMES, REHEARSAL_TIMES, TIMES, decide, doorOf, heldByAnother, lets, nextBrusselsMidnight, rehearsalDoor, relayOf, siteOf, span, workflowOf } from '../bin/door.mjs';
+import { MIDNIGHT_TIMES, REHEARSAL_TIMES, TIMES, decide, doorAfter, doorOf, heldByAnother, lastOf, lets, nextBrusselsMidnight, rehearsalDoor, relayOf, siteOf, span, workflowOf } from '../bin/door.mjs';
 
 const read = (/** @type {string} */ path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const workflow = read('starter/.github/workflows/launch.yml');
@@ -163,7 +163,7 @@ describe('the workflows', () => {
       expect(text).toContain('run: node .eurth-style/bin/door.mjs');
       expect(text).toMatch(/repository: eurth-org\/eurth-style\n\s+ref: \$\{\{ inputs\.style-ref \}\}\n\s+path: \.eurth-style\n\s+sparse-checkout: bin\/door\.mjs/);
       // What a visitor types never reaches a command line: it arrives as a value, and is checked.
-      expect(text).not.toMatch(/run:.*\$\{\{ inputs\.(relay|rehearsal)/);
+      expect(text).not.toMatch(/run:.*\$\{\{ inputs\.(relay|rehearsal|last)/);
       // They ask for no permissions of their own: a caller that grants none still runs.
       expect(text).not.toMatch(/^\s+permissions:/m);
     }
@@ -171,6 +171,8 @@ describe('the workflows', () => {
     // The hub's door is midnight; the plain nightly run has none and never waits at one.
     expect(nightly).toMatch(/door:\n\s+name: Hold the door\n\s+if: inputs\.ahead/);
     expect(nightly).toContain('DOOR: midnight');
+    // The calendar's last door reaches the doorkeeper as a value too.
+    expect(nightly).toContain('LAST: ${{ inputs.last }}');
     expect(nightly).toMatch(/nightly:\n\s+needs: door\n[^\n]*\n\s+if: \$\{\{ always\(\) && \(!inputs\.ahead \|\| needs\.door\.outputs\.go == 'true'\) \}\}/);
     expect(nightly).toContain('AT: ${{ needs.door.outputs.at }}');
   });
@@ -207,12 +209,14 @@ describe("the hub's door, every midnight in Brussels", () => {
     expect(iso('2026-10-25T20:00:00Z')).toBe('2026-10-25T23:00:00.000Z');
   });
 
-  it('is held from twelve hours before, and built forty minutes before: inside the two hours at which that build refuses', () => {
+  it('is held from a day before, and built forty minutes before: inside the two hours at which that build refuses', () => {
     expect(MIDNIGHT_TIMES.release).toBeLessThan(2 * 3600 - 5 * 60);
     expect(MIDNIGHT_TIMES.horizon).toBeGreaterThan(MIDNIGHT_TIMES.hold);
     const midnight = Date.UTC(2026, 11, 9, 23);
     const ask = (/** @type {number} */ hoursBefore, more = {}) => decide({ now: midnight - hoursBefore * HOUR, door: midnight, live: false, held: false, relay: false, times: MIDNIGHT_TIMES, ...more });
-    expect(ask(13)).toMatchObject({ action: 'skip', why: 'early' });
+    // Only the 25-hour day in October has a midnight more than a day away.
+    expect(ask(24.5)).toMatchObject({ action: 'skip', why: 'early' });
+    expect(ask(23)).toMatchObject({ action: 'hold', then: 'relay' });
     expect(ask(11)).toMatchObject({ action: 'hold', then: 'relay' });
     expect(ask(3)).toMatchObject({ action: 'hold', then: 'go', seconds: 3 * 3600 - 40 * 60 });
     expect(ask(0.5)).toMatchObject({ action: 'go', why: 'in-time' });
@@ -266,6 +270,82 @@ describe("the hub's door, every midnight in Brussels", () => {
         expect(openedAt, `seed ${seed}`).toBe(midnight);
         expect(builds, `seed ${seed}`).toBe(1);
       }
+    }
+  });
+  it('is the next one for a run that starts after midnight: the night of 9 December 2026, when GitHub started nothing before it', () => {
+    // 03:00 UTC on the 10th: twenty hours before the door of the 11th. With a horizon of twelve
+    // hours this run was turned away as too early, and so was every run that came after midnight.
+    const now = Date.parse('2026-12-10T03:00:00Z');
+    const mine = nextBrusselsMidnight(now);
+    expect(new Date(mine).toISOString()).toBe('2026-12-10T23:00:00.000Z');
+    expect(decide({ now, door: mine, live: false, held: false, relay: false, times: MIDNIGHT_TIMES })).toMatchObject({ action: 'hold', then: 'relay' });
+  });
+
+  const lastDoor = '2026-12-25T00:00:00+01:00';
+
+  it("reads the calendar's last door, and knows the door after each one up to it", () => {
+    expect(lastOf('')).toBeNull();
+    expect(lastOf(' \n')).toBeNull();
+    expect(lastOf(lastDoor)).toBe(Date.UTC(2026, 11, 24, 23));
+    expect(() => lastOf('25 December')).toThrow(/last/);
+    expect(() => lastOf('2026-12-25T00:00:00')).toThrow(/offset/);
+    const last = lastOf(lastDoor);
+    expect(doorAfter(Date.UTC(2026, 11, 9, 23), last)).toBe(Date.UTC(2026, 11, 10, 23));
+    expect(doorAfter(Date.UTC(2026, 11, 23, 23), last)).toBe(Date.UTC(2026, 11, 24, 23));
+    // After the last door there is none, and without a last door no run starts another night's.
+    expect(doorAfter(Date.UTC(2026, 11, 24, 23), last)).toBeNull();
+    expect(doorAfter(Date.UTC(2026, 11, 9, 23), null)).toBeNull();
+    // Across a change of the clocks the next midnight is 23 or 25 hours on.
+    expect(doorAfter(Date.parse('2026-03-28T23:00:00Z'), Date.parse('2026-12-31T23:00:00Z'))).toBe(Date.parse('2026-03-29T22:00:00Z'));
+  });
+
+  it("has nothing to do once the calendar's last door has opened", () => {
+    const last = lastOf(lastDoor);
+    const now = Date.parse('2026-12-25T03:00:00Z');
+    expect(decide({ now, door: nextBrusselsMidnight(now), live: false, held: false, relay: false, last, times: MIDNIGHT_TIMES })).toMatchObject({ action: 'skip', why: 'over' });
+    // The last door itself is still held and opened.
+    const eve = Date.parse('2026-12-24T12:00:00Z');
+    expect(decide({ now: eve, door: nextBrusselsMidnight(eve), live: false, held: false, relay: false, last, times: MIDNIGHT_TIMES })).toMatchObject({ action: 'hold' });
+    // Told no last door, it goes on as it always did.
+    expect(decide({ now, door: nextBrusselsMidnight(now), live: false, held: false, relay: false, times: MIDNIGHT_TIMES })).toMatchObject({ action: 'hold' });
+  });
+
+  it('opens every later door on the minute from one run, with no scheduled run at all: each midnight starts the holder of the next', () => {
+    const last = lastOf(lastDoor);
+    // One run, whenever it comes: by hand on the first evening, or the one slot GitHub does start.
+    for (const first of ['2026-12-09T12:07:00Z', '2026-12-09T22:19:00Z', '2026-12-10T03:00:00Z', '2026-12-17T16:40:00Z']) {
+      const start = Date.parse(first);
+      /** @type {{ start: number, door: number, relay: boolean }[]} */
+      const queue = [{ start, door: nextBrusselsMidnight(start), relay: false }];
+      /** @type {number[]} */
+      const opened = [];
+      let runs = 0;
+      while (queue.length > 0) {
+        const run = /** @type {(typeof queue)[number]} */ (queue.shift());
+        runs += 1;
+        expect(runs).toBeLessThan(200);
+        const decision = decide({ now: run.start, door: run.door, live: false, held: false, relay: run.relay, last, times: MIDNIGHT_TIMES });
+        expect(decision.action, new Date(run.start).toISOString()).not.toBe('skip');
+        if (decision.action === 'hold' && decision.then === 'relay') {
+          // No run holds longer than a job may run.
+          expect(decision.seconds).toBeLessThanOrEqual(MIDNIGHT_TIMES.hold);
+          queue.push({ start: run.start + decision.seconds * 1000 + 20_000, door: run.door, relay: true });
+          continue;
+        }
+        const from = decision.action === 'hold' ? run.start + decision.seconds * 1000 : run.start;
+        // The build starts before the door and inside the two hours at which it refuses, and deploys at the door.
+        expect(run.door - from).toBeGreaterThan(0);
+        expect(run.door - from).toBeLessThanOrEqual(2 * HOUR);
+        opened.push(run.door);
+        // The run that goes starts the holder of the next door first.
+        const next = doorAfter(run.door, last);
+        if (next !== null) queue.push({ start: from + 5000, door: next, relay: true });
+      }
+      const firstDoor = nextBrusselsMidnight(start);
+      const expected = [];
+      for (let at = firstDoor; at <= /** @type {number} */ (last); at += 24 * HOUR) expected.push(at);
+      expect(opened, first).toEqual(expected);
+      expect(opened.at(-1), first).toBe(Date.UTC(2026, 11, 24, 23));
     }
   });
 });

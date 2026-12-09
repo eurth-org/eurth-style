@@ -32,9 +32,16 @@
 # late, so the hub schedules that workflow every half hour through the afternoon and evening
 # (cron: '7,37 11-22 8-24 12 *'), grants it actions: write and passes its "rehearsal" and "relay"
 # inputs along, as a tool's launch.yml does. The doorkeeper (bin/door.mjs) lets the first run
-# that arrives in the last twelve hours hold the door, handing on every five hours, and lets the
-# build go forty minutes before midnight; the others step aside. A run that starts after
-# midnight belongs to the next one: the plain nightly run is the net under it.
+# that arrives in the last day hold the door, handing on every five hours, and lets the build go
+# forty minutes before midnight; the others step aside. A run that starts after midnight holds
+# the next one.
+#
+# The schedule alone is not enough: on 9 December 2026 GitHub started none of those runs. So
+# the hub also passes last, its calendar's last door (last: '2026-12-25T00:00:00+01:00'), and
+# the run that lets one midnight's build go starts the holder of the next, up to that door.
+# From the first door on, no night waits for GitHub's scheduler; the schedule is the net under
+# the chain, and the plain nightly run is the net under both. To stop the chain, cancel the run
+# that is holding.
 name: Tool nightly
 
 on:
@@ -52,6 +59,10 @@ on:
         default: ''
       rehearsal:
         description: Only to rehearse, "+4" for a pretend door four minutes away. Nothing is deployed. Pass the caller's own input along.
+        type: string
+        default: ''
+      last:
+        description: For the hub, with ahead. Its calendar's last door, a time with its offset ("2026-12-25T00:00:00+01:00"). While a later door is still to come, the run that opens one starts the holder of the next. Empty, no run starts another night's.
         type: string
         default: ''
       style-ref:
@@ -89,6 +100,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           RELAY: ${{ inputs.relay }}
           REHEARSAL: ${{ inputs.rehearsal }}
+          LAST: ${{ inputs.last }}
           DOOR: midnight
 
   nightly:
