@@ -156,6 +156,7 @@ Inside `MakerLayout`:
 ## Offline and install
 
 - **Service worker** as Flagwright's: content-hashed files cache-first, pages network-first with the cached copy as fallback, old versions cleared. The build writes it; the shell registers it. Large galleries can be left out of the first download with `eurth(site, { offlineSkip: [/^flags\//] })`; such a file is kept once it has been shown.
+- **No file is kept without asking.** The build's `_headers` has browsers ask for every file each time (`max-age=0, must-revalidate`): Cloudflare answers "unchanged" for one the browser already has, and from the second visit on the service worker's copy spares even that. A year-long rule for the hashed files was dropped in 1.17.1: Cloudflare sends a path's headers with a "not found" answer too, and in the few minutes a deploy takes to spread, a page can reach a server that doesn't have its scripts yet. In those minutes a page can still fail to start; a reload mends it. When it installs, the service worker asks for each file again past the browser's own store, so a wrong copy there can't stop it.
 - **Web manifest**: name, 192 and 512px icons (one maskable), the theme and background colours, display standalone; each page carries the light and Night theme colours. `npm run images` makes the icons.
 - **Install button** where the browser offers it, and a short how-to for iPhone (Add to Home Screen): `InstallButton.svelte`, already in the footer.
 - **Offline note**: "No signal: <Tool> keeps working from the copy on this device." and "Back online." Already in `Page`.

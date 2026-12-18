@@ -77,6 +77,12 @@ export function scriptHash(body) {
  * the stylesheet is inside each page. Embedding is allowed on eurth.org. There's no
  * upgrade-insecure-requests: Cloudflare redirects to HTTPS, and the directive breaks local
  * testing over http.
+ *
+ * No file is to be kept without asking: Cloudflare sends a path's headers with a "not found"
+ * answer too, and while a deploy spreads a page can ask for a script the server it reaches
+ * doesn't have yet. Kept for a year, that answer broke the page for a year. So the browser asks
+ * each time and the server answers "unchanged" (304) for a file it already has; the service
+ * worker's copy spares even that from the second visit on.
  * @param {string[]} hashes
  * @param {string[]} [connect]
  */
@@ -102,7 +108,7 @@ export function securityHeaders(hashes, connect = []) {
   Referrer-Policy: strict-origin-when-cross-origin
 
 /_astro/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=0, must-revalidate
 
 /sw.js
   Cache-Control: no-cache
