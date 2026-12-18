@@ -1,17 +1,42 @@
-# Opening a tool's door, called from the tool's own .github/workflows/launch.yml:
+# Opening a tool's door, called from the tool's own .github/workflows/launch.yml (the starter has
+# it whole; this is the shape, for a door on 10 December at 00:00 in Brussels, 23:00 UTC on the 9th):
 #
 #   on:
-#     schedule: [{ cron: '30 22 9 12 *' }]   # 22:30 UTC on the evening before the door
-#     workflow_dispatch:                      # by hand, because scheduled runs can start late
+#     schedule:                               # every half hour, from a day and a half before the
+#       - cron: '7,37 12-23 8 12 *'           # door to half a day after it
+#       - cron: '7,37 * 9 12 *'
+#       - cron: '7,37 0-11 10 12 *'
+#     workflow_dispatch:
+#       inputs:
+#         rehearsal: { type: string, default: '' }
+#         relay: { type: string, default: '' }
+#   permissions:
+#     contents: read
 #   jobs:
 #     launch:
+#       permissions: { contents: read, actions: write }
 #       uses: eurth-org/eurth-style/.github/workflows/tool-launch.yml@v1
+#       with:
+#         rehearsal: ${{ inputs.rehearsal }}
+#         relay: ${{ inputs.relay }}
 #       secrets: inherit
 #
-# It builds the site as it will be at the door's time (the LAUNCH_AT file: an ISO time with its
-# offset, 00:00 in Brussels), checks and tests that build, waits for the door's time and then
-# deploys to production, which creates the custom domain. Run after the door's time, it deploys
-# at once. Run more than three hours early, it refuses, so a slip of the hand can't open a door.
+# GitHub starts scheduled runs hours late, so no single line of cron opens a door on time. The
+# doorkeeper (bin/door.mjs) does: whichever run arrives first inside the last day before the door
+# holds it, handing on to a fresh run every five hours (that is what actions: write is for), and
+# lets the launch go two hours and fifty minutes before the door. Every other run sees the door
+# is held, or already open, and stops without an error. Nothing to do by hand.
+#
+# The launch then builds the site as it will be at the door's time (the LAUNCH_AT file: an ISO
+# time with its offset, 00:00 in Brussels), checks and tests that build, waits for the door's
+# time and deploys to production, which creates the custom domain. Run after the door's time, it
+# deploys at once, unless the site is already live.
+#
+# To rehearse the whole walk in five minutes, with a pretend door and no deploy:
+#   gh workflow run launch.yml -f rehearsal=+4
+#
+# A caller of the older shape (one cron at 22:30 UTC, no inputs, no permissions) still works as it
+# did: started within three hours of the door it launches; it just can't hold a door for a day.
 name: Tool launch
 
 on:
@@ -20,12 +45,51 @@ on:
       node-version:
         type: string
         default: '26'
+      relay:
+        description: Set by the workflow itself, when one run hands the door to the next. Pass the caller's own input along.
+        type: string
+        default: ''
+      rehearsal:
+        description: Only to rehearse, "+4" for a pretend door four minutes away. Nothing is deployed. Pass the caller's own input along.
+        type: string
+        default: ''
+      style-ref:
+        description: Where the doorkeeper is read from. Only to try a change to it before a release.
+        type: string
+        default: v1
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: true
 
 jobs:
+  door:
+    name: Hold the door
+    runs-on: ubuntu-latest
+    # A run holds for five hours at most (TIMES.hold in bin/door.mjs), then hands on.
+    timeout-minutes: 330
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - uses: actions/checkout@v5
+      # The doorkeeper itself, from this package: one file, no install.
+      - uses: actions/checkout@v5
+        with:
+          repository: eurth-org/eurth-style
+          ref: ${{ inputs.style-ref }}
+          path: .eurth-style
+          sparse-checkout: bin/door.mjs
+          sparse-checkout-cone-mode: false
+      - name: Is it time?
+        id: gate
+        run: node .eurth-style/bin/door.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELAY: ${{ inputs.relay }}
+          REHEARSAL: ${{ inputs.rehearsal }}
+
   launch:
+    needs: door
+    if: needs.door.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     concurrency: deploy
