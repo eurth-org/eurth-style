@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { finishBuild } from '../src/astro/integration.js';
+import { finishBuild, securityHeaders } from '../src/astro/integration.js';
 import { ref as browserRef, wikipedia } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 import { GITHUB_FROM, pageId, defineSite, everyTool, githubLinksAllowed, launchedTools, pageTitle, ref, unlaunchedTools, webApplication, breadcrumbs, definedTermSet } from '../src/build.js';
@@ -232,6 +232,21 @@ describe('the service worker', () => {
   it('keeps one cache and clears every other, whatever an older worker called it', () => {
     expect(worker).toContain('keys.filter((k) => k !== CACHE)');
     expect(worker).not.toContain('startsWith(`${NAME}-`) &&');
+  });
+
+  // While a deploy spreads, a page can ask a server that doesn't have its scripts yet, and
+  // Cloudflare sends a path's headers with that "not found" too. Told to keep it for a year, a
+  // browser never asked again: the script stayed missing and the install below failed.
+  it('is served with nothing a browser may keep without asking', () => {
+    const headers = securityHeaders([]);
+    expect(headers).toContain('/_astro/*\n  Cache-Control: public, max-age=0, must-revalidate\n');
+    expect(headers).toContain('/sw.js\n  Cache-Control: no-cache\n');
+    expect(headers).not.toMatch(/immutable|max-age=[1-9]/);
+  });
+
+  it('asks for each file again when it installs, past what the browser kept', () => {
+    expect(worker).toContain("cache.addAll(APP.map((url) => new Request(url, { cache: 'no-cache' })))");
+    expect(worker).not.toContain('cache.addAll(APP)');
   });
 
   it('leaves the tool\'s own API alone', () => {

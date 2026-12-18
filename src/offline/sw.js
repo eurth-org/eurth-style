@@ -11,11 +11,14 @@ const APP = __APP__;
 const LATER = __LATER__.map((source) => new RegExp(source));
 const CACHE = `${NAME}-${VERSION}`;
 
+// Each file is asked for again, past the browser's own store (the server answers "unchanged" for
+// one the browser already has): a "not found" the browser kept from the minutes of a deploy
+// must not stop the install, and is replaced by the real file here.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(APP))
+      .then((cache) => cache.addAll(APP.map((url) => new Request(url, { cache: 'no-cache' }))))
       .then(() => self.skipWaiting()),
   );
 });
