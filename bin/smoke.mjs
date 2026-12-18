@@ -162,6 +162,39 @@ try {
     check(!!list && list.x >= 0 && list.x + list.width <= width, `the Tools menu opens inside the screen${where} (${list ? `${Math.round(list.x)} to ${Math.round(list.x + list.width)}px of ${width}` : 'no list'})`);
     await page.keyboard.press('Escape');
   }
+  // Tooltips stay on the screen too (fittingTips() in src/fun.js): each one on the page that can
+  // be pointed at (nothing covers its button), pointed at from the top of the page, shows from
+  // its left edge to its right within the screen.
+  for (const [where, width, height] of /** @type {const} */ ([[' on a phone', 390, 844], [' on a small phone', 320, 568]])) {
+    await page.setViewportSize({ width, height });
+    const tips = page.locator('[data-tip]:visible');
+    const off = [];
+    let seen = 0;
+    for (let i = 0, n = await tips.count(); i < n; i++) {
+      const tip = tips.nth(i);
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.mouse.move(0, height - 1);
+      await tip.scrollIntoViewIfNeeded();
+      const open = await tip.evaluate((button) => {
+        const box = button.getBoundingClientRect();
+        const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return !!at && (at === button || button.contains(at));
+      });
+      if (!open) continue;
+      await tip.hover();
+      const reach = await tip.evaluate((button) => {
+        const after = getComputedStyle(button, '::after');
+        const box = button.getBoundingClientRect();
+        const left = box.left + button.clientLeft + parseFloat(after.left);
+        return { text: button.dataset.tip ?? '', left, right: left + parseFloat(after.width) };
+      });
+      seen++;
+      if (!(reach.left >= -1 && reach.right <= width + 1)) off.push(`"${reach.text.slice(0, 24)}" ${Math.round(reach.left)} to ${Math.round(reach.right)}px`);
+    }
+    await page.mouse.move(0, 0);
+    check(seen > 0 && off.length === 0, `every tooltip shows inside the screen${where} (${seen} pointed at${off.length ? `; off: ${off.join('; ')} of ${width}` : ''})`);
+  }
+  await page.evaluate(() => scrollTo(0, 0));
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // The name's line stays in view, on a wide screen and on a phone (where the blue bar wraps):

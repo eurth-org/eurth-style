@@ -47,6 +47,29 @@ export function playTones(partials: [frequency: number, delay: number, level: nu
  */
 export function clickDelights(): void;
 /**
+ * Where a tooltip goes, for a button from `left` to `right` on a screen `screen` wide. A tooltip
+ * hangs from its button's right edge ('end'), or its left with data-tip-align="start": that
+ * side stays while it has room for the widest tooltip, min(320px, 80vw); otherwise the side
+ * with more room. `room` is the widest the tooltip may be there, so it never leaves the screen.
+ * @param {number} left
+ * @param {number} right
+ * @param {number} screen
+ * @param {'start' | 'end'} [prefer]
+ * @param {number} [margin]
+ * @returns {{ align: 'start' | 'end', room: number }}
+ */
+export function fitTip(left: number, right: number, screen: number, prefer?: "start" | "end", margin?: number): {
+    align: "start" | "end";
+    room: number;
+};
+/**
+ * Tooltips stay on the screen: as one shows (pointer, touch or keyboard) it takes the side with
+ * room and is no wider than that room (--eu-tip-room). On a phone a pill at the left of its row
+ * pushed its tooltip off the left of the screen (Stijn, 5 December 2026). The side a page chose
+ * with data-tip-align stays its first choice. The shell installs this once for the whole page.
+ */
+export function fittingTips(): void;
+/**
  * Calls back when the Konami code is typed. Keys typed into a field don't count.
  * @param {() => void} then
  * @returns {() => void} stops listening
@@ -116,3 +139,5 @@ export function aboutWindow(): void;
 export function scrollLine(): void;
 /** A click outside an open menu, or Escape, closes it (the Tools menu is a <details>). */
 export function closingMenus(): void;
+/** Space kept between a tooltip and the edge of the screen, in CSS pixels: the page's gutter. */
+export const TIP_MARGIN: 16;

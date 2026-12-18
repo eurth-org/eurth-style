@@ -156,6 +156,53 @@ export function clickDelights() {
   });
 }
 
+/** Space kept between a tooltip and the edge of the screen, in CSS pixels: the page's gutter. */
+export const TIP_MARGIN = 16;
+
+/**
+ * Where a tooltip goes, for a button from `left` to `right` on a screen `screen` wide. A tooltip
+ * hangs from its button's right edge ('end'), or its left with data-tip-align="start": that
+ * side stays while it has room for the widest tooltip, min(320px, 80vw); otherwise the side
+ * with more room. `room` is the widest the tooltip may be there, so it never leaves the screen.
+ * @param {number} left
+ * @param {number} right
+ * @param {number} screen
+ * @param {'start' | 'end'} [prefer]
+ * @param {number} [margin]
+ * @returns {{ align: 'start' | 'end', room: number }}
+ */
+export function fitTip(left, right, screen, prefer = 'end', margin = TIP_MARGIN) {
+  const widest = Math.min(320, 0.8 * screen);
+  const room = { end: Math.max(0, right - margin), start: Math.max(0, screen - margin - left) };
+  const other = prefer === 'end' ? 'start' : 'end';
+  const align = room[prefer] >= widest || room[prefer] >= room[other] ? prefer : other;
+  return { align, room: Math.floor(room[align]) };
+}
+
+/**
+ * Tooltips stay on the screen: as one shows (pointer, touch or keyboard) it takes the side with
+ * room and is no wider than that room (--eu-tip-room). On a phone a pill at the left of its row
+ * pushed its tooltip off the left of the screen (Stijn, 5 December 2026). The side a page chose
+ * with data-tip-align stays its first choice. The shell installs this once for the whole page.
+ */
+export function fittingTips() {
+  /** @param {Event} event */
+  const place = (event) => {
+    const button = /** @type {Element | null} */ (event.target)?.closest?.('[data-tip]');
+    if (!(button instanceof HTMLElement)) return;
+    const data = button.dataset;
+    if (!data.euTipPrefer) data.euTipPrefer = data.tipAlign === 'start' ? 'start' : 'end';
+    const screen = document.documentElement.clientWidth;
+    const box = button.getBoundingClientRect();
+    const fit = fitTip(box.left, box.right, screen, data.euTipPrefer === 'start' ? 'start' : 'end');
+    if (fit.align === 'start') data.tipAlign = 'start';
+    else delete data.tipAlign;
+    button.style.setProperty('--eu-tip-room', `${fit.room}px`);
+  };
+  document.addEventListener('pointerover', place, { passive: true });
+  document.addEventListener('focusin', place);
+}
+
 /** Up, up, down, down, left, right, left, right, B, A. */
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
