@@ -22,6 +22,7 @@
     what,
     keys = [],
     makes = true,
+    keeps,
     sound = false,
     forum,
     repo,
@@ -34,6 +35,8 @@
     keys?: { keys: string[]; does: string }[];
     /** The site makes something that lives in its link (every tool does; the hub and the docs don't). */
     makes?: boolean;
+    /** What a site with an account needs and keeps (site.keeps), said in place of "nothing is stored". */
+    keeps?: string;
     /** The tool makes a sound somewhere: offer the sound switch. */
     sound?: boolean;
     /** Where ideas go: the Eurth forum. */
@@ -73,14 +76,19 @@
       </section>
 
       <section aria-labelledby="eu-about-yours">
-        <h3 id="eu-about-yours"><Icon icon={faUserShield} /> {makes ? 'Your work stays yours' : 'Nothing is kept'}</h3>
-        <p>
-          {#if makes}
-            What you make here lives in its link: copy the link to share it, or to come back to it later.
-          {/if}
-          Nothing about you{makes ? ' or your work' : ''} is stored anywhere: no account, no cookies, no analytics. After your first visit,
-          {name} works offline too: it keeps a copy of itself on this device, and that is all it keeps.
-        </p>
+        <h3 id="eu-about-yours"><Icon icon={faUserShield} /> {keeps ? 'What is kept' : makes ? 'Your work stays yours' : 'Nothing is kept'}</h3>
+        {#if keeps}
+          <p>{keeps}</p>
+          <p>There are no ads, no analytics and no trackers. {name} also keeps a copy of its own pages on this device, so they open without a connection.</p>
+        {:else}
+          <p>
+            {#if makes}
+              What you make here lives in its link: copy the link to share it, or to come back to it later.
+            {/if}
+            Nothing about you{makes ? ' or your work' : ''} is stored anywhere: no account, no cookies, no analytics. After your first visit,
+            {name} works offline too: it keeps a copy of itself on this device, and that is all it keeps.
+          </p>
+        {/if}
       </section>
 
       <section aria-labelledby="eu-about-ideas">

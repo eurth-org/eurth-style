@@ -137,7 +137,7 @@ export function finishBuild(dist, site, options = {}) {
     const pages = site.pages.map((page) => `- [${page.label}](${new URL(page.href, site.url).href})`).join('\n');
     write(
       'llms.txt',
-      `# ${site.name}\n\n> ${site.description}\n\n${site.name} is free, runs in the browser and needs no account. It is made by Eurth (https://eurth.org), a worldbuilding and roleplay community since 2004. Nothing a visitor makes is stored: a design lives in its link.\n\n## Pages\n\n${pages}\n${site.llms ? `\n${site.llms.trim()}\n` : ''}`,
+      `# ${site.name}\n\n> ${site.description}\n\n${site.name} is ${site.keeps ? 'free and runs in the browser' : 'free, runs in the browser and needs no account'}. It is made by Eurth (https://eurth.org), a worldbuilding and roleplay community since 2004. ${site.keeps ?? 'Nothing a visitor makes is stored: a design lives in its link.'}\n\n## Pages\n\n${pages}\n${site.llms ? `\n${site.llms.trim()}\n` : ''}`,
     );
   }
 

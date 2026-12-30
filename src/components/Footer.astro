@@ -8,6 +8,9 @@
 // Tools are named only once their launch date has passed at build time; the GitHub link appears
 // from 25 December 2026, and no page links to GitHub before then.
 //
+// A site that needs an account can't make the whole promise: what it says in `keeps`
+// (defineSite) then stands in place of the part that isn't true there.
+//
 // A tool adds lines of its own through Page's "thanks" slot (ThanksItem.astro, one per line),
 // or a sentence through the older "inspirations" slot, which becomes one line.
 //
@@ -68,7 +71,7 @@ const others = [...tools.filter((tool) => tool.id !== site.id).map((tool) => ({ 
           github ? <a href={out('https://github.com/cyberalien/line-md')}>line-md</a> : 'line-md'
         } (MIT).
       </ThanksItem>
-      <ThanksItem icon={faUserShield}>Free forever: no ads, no analytics, trackers, cookies or accounts. What you make is yours, and lives in its link.</ThanksItem>
+      <ThanksItem icon={faUserShield}>{site.keeps ? `Free forever: no ads, no analytics or trackers. ${site.keeps}` : 'Free forever: no ads, no analytics, trackers, cookies or accounts. What you make is yours, and lives in its link.'}</ThanksItem>
       <ThanksItem icon={faScaleBalanced}>{site.name} is one of Eurth's worldbuilding tools, made for fiction and fun.</ThanksItem>
       {
         others.length > 0 && (

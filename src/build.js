@@ -100,6 +100,10 @@ export function pageId(words) {
  *   The tool's own keyboard shortcuts, listed in About: `{ keys: 'R', does: 'A random flag' }`, or several keys
  *   pressed together, `{ keys: ['Mod', 'Z'], does: 'Undo' }` ("Mod" is shown as Ctrl, or ⌘ on an Apple device).
  * @property {boolean} [makes]     false for a site that makes nothing to keep (documentation): About then says nothing of links.
+ * @property {string} [keeps]
+ *   Only for a site that can't promise "no cookies or accounts" (the Big Fat Quiz: staff sign in). What it needs and
+ *   keeps, in full sentences: which account, which cookies and for how long, what is saved and where. It takes the
+ *   place of that promise, and of "lives in its link", in the footer, in About and in llms.txt.
  * @property {boolean} [scrollLine] false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
  */
 
@@ -175,6 +179,7 @@ export function defineSite(site) {
   for (const key of site.keys ?? []) {
     if (![key?.keys].flat().every((name) => typeof name === 'string' && name) || typeof key.does !== 'string' || !key.does) throw new Error('defineSite: each of "keys" looks like { keys: \'R\', does: \'A random flag\' }');
   }
+  if (site.keeps !== undefined && (typeof site.keeps !== 'string' || !site.keeps.trim())) throw new Error('defineSite: "keeps" says in a sentence what the site needs and keeps; leave it out for a site that keeps nothing');
   const url = new URL(site.url);
   if (url.protocol !== 'https:' || url.pathname !== '/' || site.url.endsWith('/')) throw new Error(`defineSite: "url" should look like https://flag.eurth.org, not ${site.url}`);
   return { ...site, host: url.host };

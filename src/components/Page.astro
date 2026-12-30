@@ -5,7 +5,7 @@
 //
 // About comes with it too: a pill in the blue bar, a "?" button on the name's line and the ? key
 // open the suite's About window (AboutDialog.svelte), which says what the tool does (site.about,
-// or its description), where work is kept, the keyboard shortcuts (site.keys) and this visit's
+// or its description), where work is kept (or site.keeps, for a site with an account), the keyboard shortcuts (site.keys) and this visit's
 // switches. A tool that already brings an About of its own (Governmint: a pill linking to
 // #about in the "bar" slot) keeps it, and gets none of this; so does a site with about: false.
 //
@@ -119,6 +119,7 @@ const data: object[] = [organization(), webSite(site), ...(crumbs?.length ? [bre
           what={what}
           keys={keys}
           makes={kind === 'tool' || (kind === undefined && site.makes !== false)}
+          keeps={site.keeps}
           sound={site.sound === true}
           forum={ref(EURTH.forums, site.host)}
           repo={githubLinksAllowed() ? ref(site.repo, site.host) : undefined}
