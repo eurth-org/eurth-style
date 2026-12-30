@@ -247,6 +247,10 @@ export function article(site: Site, { headline, path, description, updated }: {
  *   The tool's own keyboard shortcuts, listed in About: `{ keys: 'R', does: 'A random flag' }`, or several keys
  *   pressed together, `{ keys: ['Mod', 'Z'], does: 'Undo' }` ("Mod" is shown as Ctrl, or ⌘ on an Apple device).
  * @property {boolean} [makes]     false for a site that makes nothing to keep (documentation): About then says nothing of links.
+ * @property {string} [keeps]
+ *   Only for a site that can't promise "no cookies or accounts" (the Big Fat Quiz: staff sign in). What it needs and
+ *   keeps, in full sentences: which account, which cookies and for how long, what is saved and where. It takes the
+ *   place of that promise, and of "lives in its link", in the footer, in About and in llms.txt.
  * @property {boolean} [scrollLine] false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
  */
 /** From this moment pages may link to GitHub; before it, none does. */
@@ -445,6 +449,12 @@ export type Site = {
      * false for a site that makes nothing to keep (documentation): About then says nothing of links.
      */
     makes?: boolean | undefined;
+    /**
+     * Only for a site that can't promise "no cookies or accounts" (the Big Fat Quiz: staff sign in). What it needs and
+     * keeps, in full sentences: which account, which cookies and for how long, what is saved and where. It takes the
+     * place of that promise, and of "lives in its link", in the footer, in About and in llms.txt.
+     */
+    keeps?: string | undefined;
     /**
      * false leaves out the suite's scroll line, for a tool that draws its own (Governmint's section bar).
      */

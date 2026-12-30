@@ -6,6 +6,7 @@ Three parts: what comes next, what each release added (newest first), and what's
 
 ## Next
 
+- **The Big Fat Quiz onto `keeps` (1.19.0):** its staff pages carry a stopgap, a line of thanks that calls the quiz "the exception to the promises below" (`staff/src/StaffPage.astro` in eurth-org/eurth-quiz). Once 1.19.0 is released, the quiz sets `keeps` in `staff/eurth.config.mjs` and drops that line, and the same words from its `about`.
 - **Pitches in `tools.json`:** the one-liners for doors 5 to 15 come from the mock-up boards and may be reworded by each tool's own brief before its door opens.
 - **Safari and Firefox:** the pinned name line (1.12.0), the blue bar's return on the way up and the About window (1.15.0) were checked in Chrome only, at desktop and phone widths, in both themes. The bar's glide needs a browser that can animate a registered custom property (Chrome 85, Safari 16.4, Firefox 128); in an older one it arrives at once, without the glide.
 - **What the About texts turned up (2 December):** every tool now says what it does in its own words (merged on 2 December; Seats and Seal wrote their own, Governmint keeps its own About). Found on the way, not fixed: Wiki fails four of the suite's adoption checks on `main`; Passport plays a sound but doesn't set `sound`; Time keeps a "Keys" list of its own for the chart; the hub's About names the advent dates and needs a new line in January.
@@ -26,6 +27,12 @@ Three parts: what comes next, what each release added (newest first), and what's
 - **Every tool onto the 1.8.0 parts:** each tool still has to draw its own mark around the yurt, and lay its result out as "Save & share" and "Export". The starter shows both. Since 1.11.0 a tool's tests say so, and each tool's repository has an issue listing what is left.
 - **Every tool onto the 1.4.0 parts:** the blue bars, white labels and the centred footer arrive by themselves on the nightly run. Each tool still has to switch its own Random button to `RandomButton`, add Markdown to its share row and downloads, use line-md icons in its toolbar and results, and build its guide, glossary and templates pages from `PageHead`, `Figure` and the `eu-terms` and `eu-gallery` classes, with pictures. The starter shows each.
 - **Two line-md icons without a still drawing:** `lineMoonRisingFilledAltLoop` and `lineMoonRisingTwotoneAltLoop` show nothing with reduced motion (their finished state can't be read from their animations). No part of the shell uses them; use `lineMoonRisingFilledLoop` instead until they are fixed.
+
+## 30 December 2026: 1.19.0
+
+- **A site that needs an account can say so: `keeps` in `defineSite()`.** The footer of every site says "no ads, no analytics, trackers, cookies or accounts. What you make is yours, and lives in its link.", and About and `llms.txt` say the same in their own words. On the Big Fat Quiz's staff pages, rebuilt on this package on 30 December 2026, that isn't true: staff sign in with their eurth.org account, one cookie lasts 30 days, and the quiz is saved on a server. With `keeps`, a sentence or two from the site itself takes the place of the untrue part in all three; "no ads, no analytics or trackers" stays. In About the heading is then "What is kept".
+- **Nothing changes for a site without it:** every tool's footer, About and `llms.txt` read as before.
+- **Checked** by building two small sites with Astro in the tests (`tests/keeps.test.js`), one with the field and one without, and reading what a visitor reads.
 
 ## 18 December 2026: 1.18.0
 
@@ -268,7 +275,7 @@ The first release: everything a tool needs to look and behave like the rest of t
 
 ## Not planned
 
-- **Browser storage of any kind** (cookies, localStorage, sessionStorage, IndexedDB): the suite's promise is that nothing is stored. A choice lasts for the visit; a design lives in its link or in the profile file.
+- **Browser storage of any kind** (cookies, localStorage, sessionStorage, IndexedDB): the suite's promise is that nothing is stored. A choice lasts for the visit; a design lives in its link or in the profile file. The one exception is the Big Fat Quiz's sign-in, which says so itself (`keeps`, 1.19.0).
 - **Fonts, icons or scripts from another address:** nothing is loaded at run time from anywhere but the tool itself.
 - **A client-side router:** every page is real HTML and loads as one; the visit's choices travel without it.
 - **Per-tool themes or colours:** a tool's character comes from what it does and how it speaks, not from a palette of its own.
